@@ -236,8 +236,8 @@ async def test_manual_flow_validation_errors_and_reconfigure(
                 CONF_ELEVATION: 34.0,
                 CONF_TIMEZONE: "Invalid/Zone",
                 CONF_METHOD: "Ihtiyat",
-                CONF_ASR_METHOD: "OneShadowLength",
-                CONF_FAJR_MODE: "Ihtiyat",
+                CONF_ASR_METHOD: "one_shadow_length",
+                CONF_FAJR_MODE: "ihtiyat",
                 CONF_PROFILE_TYPE: PROFILE_MOSQUE,
             },
         )
@@ -255,8 +255,8 @@ async def test_manual_flow_validation_errors_and_reconfigure(
                 CONF_ELEVATION: 34.0,
                 CONF_TIMEZONE: "Europe/Berlin",
                 CONF_METHOD: "Ihtiyat",
-                CONF_ASR_METHOD: "OneShadowLength",
-                CONF_FAJR_MODE: "Ihtiyat",
+                CONF_ASR_METHOD: "one_shadow_length",
+                CONF_FAJR_MODE: "ihtiyat",
                 CONF_PROFILE_TYPE: PROFILE_MOSQUE,
             },
         )
@@ -274,8 +274,8 @@ async def test_manual_flow_validation_errors_and_reconfigure(
                 CONF_ELEVATION: 34.0,
                 CONF_TIMEZONE: "Europe/Berlin",
                 CONF_METHOD: "Ihtiyat",
-                CONF_ASR_METHOD: "OneShadowLength",
-                CONF_FAJR_MODE: "Ihtiyat",
+                CONF_ASR_METHOD: "one_shadow_length",
+                CONF_FAJR_MODE: "ihtiyat",
                 CONF_PROFILE_TYPE: PROFILE_MOSQUE,
             },
         )
@@ -283,6 +283,8 @@ async def test_manual_flow_validation_errors_and_reconfigure(
         entry = result["result"]
         assert entry.data[CONF_MODE] == MODE_MANUAL
         assert entry.data[CONF_METHOD] == "Ihtiyat"
+        assert entry.data[CONF_ASR_METHOD] == "OneShadowLength"
+        assert entry.data[CONF_FAJR_MODE] == "Ihtiyat"
 
         # Reconfigure manual entry to Diyanet
         mocked.post(RE_DAY, payload=day_json)
@@ -305,14 +307,16 @@ async def test_manual_flow_validation_errors_and_reconfigure(
                 CONF_ELEVATION: 34.0,
                 CONF_TIMEZONE: "Europe/Berlin",
                 CONF_METHOD: "Diyanet",
-                CONF_ASR_METHOD: "TwoShadowLength",
-                CONF_FAJR_MODE: "Standard",
+                CONF_ASR_METHOD: "two_shadow_length",
+                CONF_FAJR_MODE: "standard",
                 CONF_PROFILE_TYPE: PROFILE_MOSQUE,
             },
         )
         assert reconf_done["type"] is FlowResultType.ABORT
         assert reconf_done["reason"] == "reconfigure_successful"
         assert entry.data[CONF_METHOD] == "Diyanet"
+        assert entry.data[CONF_ASR_METHOD] == "TwoShadowLength"
+        assert entry.data[CONF_FAJR_MODE] == "Standard"
         assert entry.title == "Home Berlin Diyanet"
 
 
@@ -368,8 +372,8 @@ async def test_options_flows_manual_and_mosque_sync(hass: HomeAssistant) -> None
             res["flow_id"],
             {
                 CONF_METHOD: "Custom",
-                CONF_ASR_METHOD: "TwoShadowLength",
-                CONF_FAJR_MODE: "Ihtiyat",
+                CONF_ASR_METHOD: "two_shadow_length",
+                CONF_FAJR_MODE: "ihtiyat",
                 "fajr_angle": 18.5,
                 "ishaa_angle": 16.5,
                 "fajr_method": "Proportion45",
@@ -386,6 +390,8 @@ async def test_options_flows_manual_and_mosque_sync(hass: HomeAssistant) -> None
             },
         )
         assert res["type"] is FlowResultType.CREATE_ENTRY
+        assert manual_entry.options[CONF_ASR_METHOD] == "TwoShadowLength"
+        assert manual_entry.options[CONF_FAJR_MODE] == "Ihtiyat"
         assert manual_entry.options[CONF_OVERRIDES]["fajrAngle"] == 18.5
         assert manual_entry.options[CONF_OVERRIDES]["methodSecurity"]["maghreb"] == 2.0
 

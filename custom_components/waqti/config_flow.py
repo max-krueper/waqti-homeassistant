@@ -53,6 +53,7 @@ from .const import (
     DOMAIN,
     MODE_MANUAL,
     MODE_MOSQUE_SYNC,
+    WAQTI_HOME_URL,
     build_user_agent,
 )
 from .flow_helpers import (
@@ -65,6 +66,8 @@ from .flow_helpers import (
     build_mosque_sync_schema,
     build_special_prayers_schema,
     map_flow_api_error,
+    option_to_asr_method,
+    option_to_fajr_mode,
     parse_calculation_overrides_input,
     validate_and_parse_iqamah_rules,
     validate_and_parse_jumuah,
@@ -94,7 +97,11 @@ class WaqtiConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Let user choose between Waqti Mosque Network Sync or Manual mode."""
-        return self.async_show_menu(step_id="user", menu_options=[MODE_MOSQUE_SYNC, MODE_MANUAL])
+        return self.async_show_menu(
+            step_id="user",
+            menu_options=[MODE_MOSQUE_SYNC, MODE_MANUAL],
+            description_placeholders={"waqti_url": WAQTI_HOME_URL},
+        )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
@@ -232,8 +239,8 @@ class WaqtiConfigFlow(ConfigFlow, domain=DOMAIN):
                 lon = float(user_input[CONF_LONGITUDE])
                 elev = float(user_input[CONF_ELEVATION])
                 method = sanitize_calculation_method(str(user_input[CONF_METHOD]))
-                asr_method = str(user_input[CONF_ASR_METHOD])
-                fajr_mode = str(user_input[CONF_FAJR_MODE])
+                asr_method = option_to_asr_method(str(user_input[CONF_ASR_METHOD]))
+                fajr_mode = option_to_fajr_mode(str(user_input[CONF_FAJR_MODE]))
                 name = str(user_input[CONF_NAME]).strip() or f"Waqti ({method})"
                 try:
                     await self._create_client().async_get_day_times(

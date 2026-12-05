@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Waqti Namaz Vakitlerini Kur",
-        "description": "Namaz ve cami vakitlerinin nasıl yapılandırılacağını seçin. Waqti (https://www.waqti.app) tarafından sağlanır.",
+        "description": "Namaz ve cami vakitlerinin nasıl yapılandırılacağını seçin. Waqti ({waqti_url}) tarafından sağlanır.",
         "menu_options": {
           "mosque_sync": "Waqti Cami Ağı ile Eşitle (Mosque Studio)",
           "manual": "Manuel yapılandırma (Ev veya Bağımsız Cami)"
@@ -163,14 +163,14 @@
   "selector": {
     "asr_method": {
       "options": {
-        "OneShadowLength": "Standart (Şafii, Maliki, Hanbeli — 1x gölge)",
-        "TwoShadowLength": "Hanefi (2x gölge)"
+        "one_shadow_length": "Standart (Şafii, Maliki, Hanbeli — 1x gölge)",
+        "two_shadow_length": "Hanefi (2x gölge)"
       }
     },
     "fajr_mode": {
       "options": {
-        "Standard": "Standart (tek vakit)",
-        "Ihtiyat": "İhtiyat (İmsak ve Sabah Yakîn vaktini ayırır)"
+        "standard": "Standart (tek vakit)",
+        "ihtiyat": "İhtiyat (İmsak ve Sabah Yakîn vaktini ayırır)"
       }
     },
     "profile_type": {
@@ -335,7 +335,7 @@
   },
   "exceptions": {
     "entry_not_loaded": {
-      "message": "Waqti yapılandırma kaydı '{entry_id}' yüklü değil veya bulunamadı."
+      "message": "Waqti yapılandırma kaydı {entry_id} yüklü değil veya bulunamadı."
     },
     "no_loaded_entries": {
       "message": "Yüklü Waqti vakit takvimi kaydı bulunamadı."
@@ -344,20 +344,20 @@
       "message": "Yeni bir manuel yenileme istemeden önce lütfen {seconds} sn bekleyin."
     },
     "refresh_failed": {
-      "message": "'{title}' için namaz vakitleri yenilenemedi."
+      "message": "{title} için namaz vakitleri yenilenemedi."
     },
     "mosque_not_found": {
-      "message": "Eşitlenen Waqti camisi '{mosque}' bulunamadı veya artık yayında değil."
+      "message": "Eşitlenen Waqti camisi {mosque} bulunamadı veya artık yayında değil."
     }
   },
   "issues": {
     "mosque_not_found": {
       "title": "Eşitlenen cami bulunamadı: {title}",
-      "description": "Eşitlenen '{mosque}' camisi mosques.waqti.app üzerinden 404 döndürdü (kaldırılmış veya gizlenmiş). Etkin bir cami seçmek için Ayarlar -> Cihazlar ve Hizmetler -> Waqti -> Yeniden Yapılandır yolunu izleyin."
+      "description": "Eşitlenen {mosque} camisi mosques.waqti.app üzerinden 404 döndürdü (kaldırılmış veya gizlenmiş). Etkin bir cami seçmek için Ayarlar -> Cihazlar ve Hizmetler -> Waqti -> Yeniden Yapılandır yolunu izleyin."
     },
     "polar_invalid_times": {
       "title": "Yüksek enlem vakit hesaplama uyarısı: {title}",
-      "description": "'{title}' için bir veya daha fazla vakit, yedek kural olmadan aşırı enlem nedeniyle 'Invalid' durumuna düştü. Seçenekler -> Hesaplama Yöntemi üzerinden yüksek enlem yedeği seçin."
+      "description": "{title} için bir veya daha fazla vakit, yedek kural olmadan aşırı enlem nedeniyle Invalid durumuna düştü. Seçenekler -> Hesaplama Yöntemi üzerinden yüksek enlem yedeği seçin."
     }
   },
   "services": {

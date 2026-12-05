@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Waqti Gebetszeiten einrichten",
-        "description": "Wähle, wie Gebetszeiten und Moscheepläne eingerichtet werden sollen. Bereitgestellt von Waqti (https://www.waqti.app).",
+        "description": "Wähle, wie Gebetszeiten und Moscheepläne eingerichtet werden sollen. Bereitgestellt von Waqti ({waqti_url}).",
         "menu_options": {
           "mosque_sync": "Mit Waqti Moschee-Netzwerk synchronisieren (Mosque Studio)",
           "manual": "Manuelle Konfiguration (Zuhause oder eigenständige Moschee)"
@@ -163,14 +163,14 @@
   "selector": {
     "asr_method": {
       "options": {
-        "OneShadowLength": "Standard (Schafi'i, Maliki, Hanbali — 1x Schatten)",
-        "TwoShadowLength": "Hanafi (2x Schatten)"
+        "one_shadow_length": "Standard (Schafi'i, Maliki, Hanbali — 1x Schatten)",
+        "two_shadow_length": "Hanafi (2x Schatten)"
       }
     },
     "fajr_mode": {
       "options": {
-        "Standard": "Standard (einzelner Fadschr-Zeitpunkt)",
-        "Ihtiyat": "Ihtiyat (trennt Fadschr/Sahur von Fadschr Gewissheit)"
+        "standard": "Standard (einzelner Fadschr-Zeitpunkt)",
+        "ihtiyat": "Ihtiyat (trennt Fadschr/Sahur von Fadschr Gewissheit)"
       }
     },
     "profile_type": {
@@ -335,7 +335,7 @@
   },
   "exceptions": {
     "entry_not_loaded": {
-      "message": "Der Waqti-Eintrag '{entry_id}' ist nicht geladen oder existiert nicht."
+      "message": "Der Waqti-Eintrag {entry_id} ist nicht geladen oder existiert nicht."
     },
     "no_loaded_entries": {
       "message": "Keine geladenen Waqti-Gebetszeiten-Einträge gefunden."
@@ -344,20 +344,20 @@
       "message": "Bitte warte {seconds}s vor der nächsten manuellen Aktualisierung."
     },
     "refresh_failed": {
-      "message": "Aktualisierung des Gebetsplans für '{title}' fehlgeschlagen."
+      "message": "Aktualisierung des Gebetsplans für {title} fehlgeschlagen."
     },
     "mosque_not_found": {
-      "message": "Die synchronisierte Waqti-Moschee '{mosque}' wurde nicht gefunden oder ist nicht mehr veröffentlicht."
+      "message": "Die synchronisierte Waqti-Moschee {mosque} wurde nicht gefunden oder ist nicht mehr veröffentlicht."
     }
   },
   "issues": {
     "mosque_not_found": {
       "title": "Synchronisierte Moschee nicht gefunden: {title}",
-      "description": "Die synchronisierte Waqti-Moschee '{mosque}' lieferte HTTP 404 auf mosques.waqti.app (entfernt oder privat). Öffne Einstellungen -> Geräte & Dienste -> Waqti -> Neu konfigurieren, um eine aktive Moschee auszuwählen."
+      "description": "Die synchronisierte Waqti-Moschee {mosque} lieferte HTTP 404 auf mosques.waqti.app (entfernt oder privat). Öffne Einstellungen -> Geräte & Dienste -> Waqti -> Neu konfigurieren, um eine aktive Moschee auszuwählen."
     },
     "polar_invalid_times": {
       "title": "Warnung zur Breitengrad-Berechnung: {title}",
-      "description": "Mindestens eine Gebetszeit für '{title}' hat aufgrund extremer Breitengrade ohne Fallback den Status 'Invalid'. Konfiguriere unter Optionen -> Berechnungsmethode & Overrides ein Fallback-Verfahren."
+      "description": "Mindestens eine Gebetszeit für {title} hat aufgrund extremer Breitengrade ohne Fallback den Status Invalid. Konfiguriere unter Optionen -> Berechnungsmethode & Overrides ein Fallback-Verfahren."
     }
   },
   "services": {

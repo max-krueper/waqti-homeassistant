@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Set up Waqti Prayer Times",
-        "description": "Choose how to configure your prayer timetable and mosque schedules. Powered by Waqti (https://www.waqti.app).",
+        "description": "Choose how to configure your prayer timetable and mosque schedules. Powered by Waqti ({waqti_url}).",
         "menu_options": {
           "mosque_sync": "Sync with Waqti Mosque Network (Mosque Studio)",
           "manual": "Manual configuration (Home or Standalone Mosque)"
@@ -163,14 +163,14 @@
   "selector": {
     "asr_method": {
       "options": {
-        "OneShadowLength": "Standard (Shafi'i, Maliki, Hanbali — 1x shadow)",
-        "TwoShadowLength": "Hanafi (2x shadow)"
+        "one_shadow_length": "Standard (Shafi'i, Maliki, Hanbali — 1x shadow)",
+        "two_shadow_length": "Hanafi (2x shadow)"
       }
     },
     "fajr_mode": {
       "options": {
-        "Standard": "Standard (single Fajr timestamp)",
-        "Ihtiyat": "Ihtiyat (separates Fajr/Suhur from Fajr Certain)"
+        "standard": "Standard (single Fajr timestamp)",
+        "ihtiyat": "Ihtiyat (separates Fajr/Suhur from Fajr Certain)"
       }
     },
     "profile_type": {
@@ -335,7 +335,7 @@
   },
   "exceptions": {
     "entry_not_loaded": {
-      "message": "Waqti configuration entry '{entry_id}' is not loaded or does not exist."
+      "message": "Waqti configuration entry {entry_id} is not loaded or does not exist."
     },
     "no_loaded_entries": {
       "message": "No loaded Waqti prayer schedule entries were found."
@@ -344,20 +344,20 @@
       "message": "Please wait {seconds}s before requesting another manual schedule refresh."
     },
     "refresh_failed": {
-      "message": "Refreshing prayer schedule for '{title}' failed."
+      "message": "Refreshing prayer schedule for {title} failed."
     },
     "mosque_not_found": {
-      "message": "Synced Waqti mosque '{mosque}' was not found or is no longer published."
+      "message": "Synced Waqti mosque {mosque} was not found or is no longer published."
     }
   },
   "issues": {
     "mosque_not_found": {
       "title": "Synced mosque not found: {title}",
-      "description": "The synced Waqti mosque '{mosque}' returned 404 from mosques.waqti.app (removed or unpublished). Open Settings -> Devices & Services -> Waqti -> Reconfigure to select an active mosque."
+      "description": "The synced Waqti mosque {mosque} returned 404 from mosques.waqti.app (removed or unpublished). Open Settings -> Devices & Services -> Waqti -> Reconfigure to select an active mosque."
     },
     "polar_invalid_times": {
       "title": "High-latitude prayer calculation warning: {title}",
-      "description": "One or more daily prayer times for '{title}' returned Invalid validity due to extreme latitude conditions without fallback. Configure a high-latitude fallback method under Options -> Calculation Method & Overrides."
+      "description": "One or more daily prayer times for {title} returned Invalid validity due to extreme latitude conditions without fallback. Configure a high-latitude fallback method under Options -> Calculation Method & Overrides."
     }
   },
   "services": {

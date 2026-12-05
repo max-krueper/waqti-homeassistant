@@ -23,11 +23,9 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import (
-    ASR_METHODS,
     CALCULATION_METHODS,
     END_ISHAA_METHODS,
     FAJR_HIGH_LAT_METHODS,
-    FAJR_MODES,
     ISHAA_HIGH_LAT_METHODS,
     ROUNDING_MODES,
     MosqueSearchHit,
@@ -99,6 +97,34 @@ from .const import (
 )
 
 DEFAULT_OPTION = "__default__"
+
+ASR_SELECTOR_OPTIONS: tuple[str, ...] = ("one_shadow_length", "two_shadow_length")
+FAJR_MODE_SELECTOR_OPTIONS: tuple[str, ...] = ("standard", "ihtiyat")
+
+
+def asr_method_to_option(value: str | None) -> str:
+    """Convert canonical Waqti asrMethod to lowercase selector translation key."""
+    if value in ("TwoShadowLength", "two_shadow_length"):
+        return "two_shadow_length"
+    return "one_shadow_length"
+
+
+def option_to_asr_method(value: str | None) -> str:
+    """Convert selector translation key back to canonical Waqti asrMethod."""
+    if value in ("TwoShadowLength", "two_shadow_length"):
+        return "TwoShadowLength"
+    return DEFAULT_ASR_METHOD
+
+
+def fajr_mode_to_option(value: str | None) -> str:
+    """Convert canonical Waqti fajrMode to lowercase selector translation key."""
+    return "ihtiyat" if value in ("Ihtiyat", "ihtiyat") else "standard"
+
+
+def option_to_fajr_mode(value: str | None) -> str:
+    """Convert selector translation key back to canonical Waqti fajrMode."""
+    return "Ihtiyat" if value in ("Ihtiyat", "ihtiyat") else DEFAULT_FAJR_MODE
+
 
 _ROUNDING_API_KEYS: tuple[str, ...] = (
     "roundingFajr",
@@ -223,19 +249,24 @@ def build_manual_schema(existing_data: dict[str, Any], hass_config: HassConfig) 
             ),
             vol.Required(
                 CONF_ASR_METHOD,
-                default=str(existing_data.get(CONF_ASR_METHOD, DEFAULT_ASR_METHOD)),
+                default=asr_method_to_option(
+                    str(existing_data.get(CONF_ASR_METHOD, DEFAULT_ASR_METHOD))
+                ),
             ): SelectSelector(
                 SelectSelectorConfig(
-                    options=list(ASR_METHODS),
+                    options=list(ASR_SELECTOR_OPTIONS),
                     mode=SelectSelectorMode.DROPDOWN,
                     translation_key="asr_method",
                 )
             ),
             vol.Required(
-                CONF_FAJR_MODE, default=str(existing_data.get(CONF_FAJR_MODE, DEFAULT_FAJR_MODE))
+                CONF_FAJR_MODE,
+                default=fajr_mode_to_option(
+                    str(existing_data.get(CONF_FAJR_MODE, DEFAULT_FAJR_MODE))
+                ),
             ): SelectSelector(
                 SelectSelectorConfig(
-                    options=list(FAJR_MODES),
+                    options=list(FAJR_MODE_SELECTOR_OPTIONS),
                     mode=SelectSelectorMode.DROPDOWN,
                     translation_key="fajr_mode",
                 )
@@ -296,8 +327,8 @@ def parse_calculation_overrides_input(
     """Build updated options dictionary from calculation overrides form submission."""
     updated = dict(opts)
     updated[CONF_METHOD] = sanitize_calculation_method(str(user_input[CONF_METHOD]))
-    updated[CONF_ASR_METHOD] = str(user_input[CONF_ASR_METHOD])
-    updated[CONF_FAJR_MODE] = str(user_input[CONF_FAJR_MODE])
+    updated[CONF_ASR_METHOD] = option_to_asr_method(str(user_input[CONF_ASR_METHOD]))
+    updated[CONF_FAJR_MODE] = option_to_fajr_mode(str(user_input[CONF_FAJR_MODE]))
 
     new_overrides: dict[str, Any] = {}
     for form_key, api_key in ((CONF_FAJR_ANGLE, "fajrAngle"), (CONF_ISHAA_ANGLE, "ishaaAngle")):
@@ -351,16 +382,16 @@ def build_calculation_overrides_schema(
                 options=list(CALCULATION_METHODS), mode=SelectSelectorMode.DROPDOWN
             )
         ),
-        vol.Required(CONF_ASR_METHOD, default=current_asr): SelectSelector(
+        vol.Required(CONF_ASR_METHOD, default=asr_method_to_option(current_asr)): SelectSelector(
             SelectSelectorConfig(
-                options=list(ASR_METHODS),
+                options=list(ASR_SELECTOR_OPTIONS),
                 mode=SelectSelectorMode.DROPDOWN,
                 translation_key="asr_method",
             )
         ),
-        vol.Required(CONF_FAJR_MODE, default=current_fajr): SelectSelector(
+        vol.Required(CONF_FAJR_MODE, default=fajr_mode_to_option(current_fajr)): SelectSelector(
             SelectSelectorConfig(
-                options=list(FAJR_MODES),
+                options=list(FAJR_MODE_SELECTOR_OPTIONS),
                 mode=SelectSelectorMode.DROPDOWN,
                 translation_key="fajr_mode",
             )

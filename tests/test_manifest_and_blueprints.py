@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -21,7 +22,14 @@ from custom_components.waqti import (
     image,
     sensor,
 )
+from custom_components.waqti.api import ASR_METHODS, FAJR_MODES
 from custom_components.waqti.const import INTEGRATION_VERSION
+from custom_components.waqti.flow_helpers import option_to_asr_method, option_to_fajr_mode
+
+_TRANSLATION_KEY_RE = re.compile(r"^(?!-|_)[a-z0-9-_]+(?<!-|_)$")
+_URL_RE = re.compile(r"https?://|\bwww\.")
+_SINGLE_QUOTED_PLACEHOLDER_RE = re.compile(r"'\{[^}]+\}'")
+_PLACEHOLDER_RE = re.compile(r"\{([^}]+)\}")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 INTEGRATION_DIR = ROOT_DIR / "custom_components" / "waqti"
@@ -36,6 +44,28 @@ def _collect_key_paths(obj: Any, prefix: str = "") -> set[str]:
             paths.add(full)
             paths |= _collect_key_paths(value, full)
     return paths
+
+
+def _collect_leaf_strings(obj: Any, prefix: str = "") -> dict[str, str]:
+    leaves: dict[str, str] = {}
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            full = f"{prefix}.{key}" if prefix else str(key)
+            leaves.update(_collect_leaf_strings(value, full))
+    elif isinstance(obj, str):
+        leaves[prefix] = obj
+    return leaves
+
+
+def _collect_invalid_keys(obj: Any, prefix: str = "") -> list[str]:
+    invalid: list[str] = []
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            full = f"{prefix}.{key}" if prefix else str(key)
+            if not _TRANSLATION_KEY_RE.match(str(key)):
+                invalid.append(full)
+            invalid.extend(_collect_invalid_keys(value, full))
+    return invalid
 
 
 def test_manifest_keys_and_order() -> None:
@@ -78,15 +108,42 @@ def test_hacs_and_icons_json_valid() -> None:
 
 
 def test_translations_parity() -> None:
-    """Ensure all translation files match strings.json key paths."""
-    strings = json.loads((INTEGRATION_DIR / "strings.json").read_text(encoding="utf-8"))
+    """Ensure all translation files match strings.json and hassfest rules."""
+    strings_raw = (INTEGRATION_DIR / "strings.json").read_text(encoding="utf-8")
+    strings = json.loads(strings_raw)
     expected_paths = _collect_key_paths(strings)
+    strings_leaves = _collect_leaf_strings(strings)
 
-    for lang in ("en", "de", "ar", "tr"):
-        lang_path = INTEGRATION_DIR / "translations" / f"{lang}.json"
-        assert lang_path.exists(), f"Missing translation {lang}.json"
-        tr_data = json.loads(lang_path.read_text(encoding="utf-8"))
-        assert _collect_key_paths(tr_data) == expected_paths
+    selector_cfg = strings["selector"]
+    assert {option_to_asr_method(k) for k in selector_cfg["asr_method"]["options"]} == set(
+        ASR_METHODS
+    )
+    assert {option_to_fajr_mode(k) for k in selector_cfg["fajr_mode"]["options"]} == set(FAJR_MODES)
+
+    files = [
+        ("strings.json", INTEGRATION_DIR / "strings.json"),
+        *[
+            (f"{lang}.json", INTEGRATION_DIR / "translations" / f"{lang}.json")
+            for lang in ("en", "de", "ar", "tr")
+        ],
+    ]
+    for label, path in files:
+        assert path.exists(), f"Missing translation {label}"
+        raw_text = path.read_text(encoding="utf-8")
+        if label == "en.json":
+            assert raw_text == strings_raw
+        data = json.loads(raw_text)
+        assert _collect_key_paths(data) == expected_paths, label
+        assert not _collect_invalid_keys(data), f"Invalid keys in {label}"
+
+        for leaf_path, val in _collect_leaf_strings(data).items():
+            assert not _URL_RE.search(val), f"URL in {label}:{leaf_path}"
+            assert not _SINGLE_QUOTED_PLACEHOLDER_RE.search(val), (
+                f"Single-quoted placeholder in {label}:{leaf_path}"
+            )
+            assert set(_PLACEHOLDER_RE.findall(val)) == set(
+                _PLACEHOLDER_RE.findall(strings_leaves[leaf_path])
+            ), f"Placeholder mismatch in {label}:{leaf_path}"
 
 
 def test_blueprints_valid_schema_and_dashboard_yaml() -> None:
