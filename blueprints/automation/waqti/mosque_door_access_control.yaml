@@ -1,0 +1,420 @@
+blueprint:
+  name: "Waqti: Mosque Automated Door Access & Lock Control"
+  author: Waqti
+  description: >-
+    Unlocks mosque doors, electric door strikes, or parking gates before prayer
+    and safely locks them afterward so caretakers never have to open or lock the
+    mosque manually.
+
+    **How it works step by step:**
+    - **Before prayer (or at your custom morning time before Fajr):** Automatically unlocks the selected doors and gates at the exact moment you choose below.
+    - **During the day & on Fridays:** Optionally keeps doors unlocked all day on Fridays (morning until after Ishaa) or between Dhuhr and Ishaa on other days.
+    - **After prayer finishes:** Waits your chosen auto-lock delay after congregation starts (Iqamah) — plus extra time for Taraweeh during Ramadan — then checks your motion sensors so nobody gets locked inside, before locking safely.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/mosque_door_access_control.yaml
+  input:
+    entities_section:
+      name: "1. Mosque Schedule & Door Locks"
+      icon: mdi:door-closed-lock
+      description: Pick your Waqti mosque schedule and the locks or electric door strikes to control.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your mosque's Waqti "Prayer Event" from the dropdown list.
+            Only schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        door_locks:
+          name: Smart Door Locks (optional)
+          description: >-
+            Select smart deadbolts or electronic locks that unlock before prayer
+            and lock automatically afterward.
+          default: []
+          selector:
+            entity:
+              domain: lock
+              multiple: true
+        door_relays:
+          name: Electric Door Strikes, Gate Switches or Relays (optional)
+          description: >-
+            Electric strike relays, motorized parking gates, or helper switches
+            (turned ON to unlock and OFF to lock).
+          default: []
+          selector:
+            entity:
+              domain:
+                - switch
+                - input_boolean
+              multiple: true
+
+    opening_schedule_section:
+      name: "2. When Doors Unlock (Morning & Daily Schedule)"
+      icon: mdi:lock-open-outline
+      description: >-
+        Choose explicitly when doors unlock for daily prayers, plus an optional
+        separate morning schedule for Fajr (either custom minutes early or a
+        fixed clock hour).
+      collapsed: false
+      input:
+        daily_prayer_open_event:
+          name: When Doors Unlock for Daily Prayers (Dhuhr, Asr, Maghrib, Ishaa — and Fajr unless overridden below)
+          description: >-
+            Pick the exact moment doors unlock (Adhan = Call to Prayer time;
+            Iqamah = Congregation standing time). Pre-Adhan (default 10 min) and
+            Pre-Iqamah (default 5 min) lead times come from Settings -> Devices
+            & Services -> Waqti -> Configure -> Automation lead & silence times.
+            (Friday Jumu'ah always unlocks at the Friday sermon start and Eid
+            unlocks at Eid Takbirat.)
+          default: pre_adhan
+          selector:
+            select:
+              mode: list
+              options:
+                - value: pre_adhan
+                  label: "At Pre-Adhan Reminder (uses Waqti's Pre-Adhan lead minutes)"
+                - value: adhan
+                  label: "At Exact Call to Prayer (Adhan) Time"
+                - value: pre_iqamah
+                  label: "At Pre-Iqamah Reminder (uses Waqti's Pre-Iqamah lead minutes)"
+        fajr_morning_mode:
+          name: Morning Opening Mode (Dawn Fajr Override)
+          description: >-
+            Optionally open the mosque earlier or at a fixed hour for Fajr
+            instead of using the daily prayer setting above (useful if people
+            arrive extra early before Fajr or at a fixed opening hour).
+          default: same_as_daily
+          selector:
+            select:
+              mode: list
+              options:
+                - value: same_as_daily
+                  label: "Same as Daily Prayer Unlock Moment above"
+                - value: custom_before_fajr
+                  label: "Custom Minutes Before Fajr Time (independent override)"
+                - value: fixed_morning_time
+                  label: "Fixed Morning Clock Time (e.g. 05:30 every morning)"
+        fajr_reference_sensor:
+          name: Fajr Reference Time (only for "Custom Minutes Before Fajr Time")
+          description: >-
+            Only needed when Morning Opening Mode above is set to "Custom Minutes
+            Before Fajr Time". Pick your mosque's "Fajr" (relative to dawn
+            Adhan) or "Fajr Iqamah" (relative to congregation time) sensor.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: sensor
+                  device_class: timestamp
+        fajr_custom_minutes_before:
+          name: Custom Minutes Early Before Selected Fajr Time
+          description: >-
+            How many minutes before your selected Fajr Time to unlock the doors
+            in the morning (0 = exact time, up to 180 minutes early). Only used
+            with "Custom Minutes Before Fajr Time".
+          default: 30
+          selector:
+            number:
+              min: 0
+              max: 180
+              step: 5
+              unit_of_measurement: min
+        fixed_morning_open_time:
+          name: Fixed Morning Opening Clock Time
+          description: >-
+            Exact clock time to unlock in the morning (only used when Morning
+            Opening Mode above is "Fixed Morning Clock Time").
+          default: "05:30:00"
+          selector:
+            time: {}
+
+    closing_schedule_section:
+      name: "3. Daytime Open Hours, Friday All-Day & Auto-Lock"
+      icon: mdi:lock-clock
+      description: >-
+        Control whether doors stay unlocked all Friday, stay open between Dhuhr
+        and Ishaa on weekdays, and how long they stay open after prayer.
+      collapsed: false
+      input:
+        keep_unlocked_friday_all_day:
+          name: Friday Open All Day (Morning Until After Ishaa)
+          description: >-
+            When ON, every Friday the doors unlock at your morning opening time
+            (Fajr or Fixed Morning Time) and stay unlocked continuously all day
+            through Fajr, Friday Jumu'ah, Asr, and Maghrib — locking only after
+            Ishaa congregation finishes.
+          default: true
+          selector:
+            boolean: {}
+        keep_unlocked_dhuhr_to_ishaa:
+          name: Keep Mosque Open Between Dhuhr & Ishaa (Mon-Thu, Sat-Sun)
+          description: >-
+            On non-Fridays, doors lock after Fajr congregation, reopen before
+            Dhuhr, and remain open until after Ishaa. Turn OFF if you want doors
+            to lock after every single prayer.
+          default: true
+          selector:
+            boolean: {}
+        post_iqamah_lock_delay_minutes:
+          name: Auto-Lock Delay After Congregation Starts (minutes)
+          description: >-
+            How many minutes to wait after Iqamah before automatically locking
+            the doors (gives everyone time for prayer, sunnah, and leaving).
+          default: 30
+          selector:
+            number:
+              min: 5
+              max: 120
+              step: 5
+              unit_of_measurement: min
+        ramadan_extra_delay_minutes:
+          name: Extra Closing Time During Ramadan After Ishaa (minutes)
+          description: >-
+            Extra minutes added to the Ishaa auto-lock delay during Ramadan so
+            the mosque stays open through Taraweeh prayers.
+          default: 60
+          selector:
+            number:
+              min: 0
+              max: 180
+              step: 15
+              unit_of_measurement: min
+        ramadan_binary_sensor:
+          name: Waqti Ramadan Active Sensor (optional)
+          description: >-
+            Pick your Waqti "Ramadan Active" indicator so the Ramadan extra
+            closing time turns on automatically during Ramadan nights.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: binary_sensor
+
+    safety_section:
+      name: "4. Nobody-Left-Inside Safety & Caretaker Alerts (Optional)"
+      icon: mdi:shield-account
+      description: >-
+        Safety safeguards so nobody ever gets locked inside the prayer hall and
+        a manual hold-open switch for weekend events.
+      collapsed: true
+      input:
+        hall_occupancy_sensors:
+          name: Prayer Hall Motion / Presence Sensors (optional)
+          description: >-
+            If any motion sensor shows someone is still inside at auto-lock time,
+            doors stay UNLOCKED and your caretaker receives a phone alert.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        keep_open_override:
+          name: Hold-Doors-Open Event Override Switch (optional)
+          description: >-
+            Optional switch for seminars, youth nights, or I'tikaf: while this
+            switch is ON, automatic locking is paused completely.
+          default: ""
+          selector:
+            entity:
+              domain:
+                - input_boolean
+                - switch
+        notify_service:
+          name: Caretaker Phone Notification Service (optional)
+          description: >-
+            Optional: To alert a caretaker if someone is still inside at closing
+            time, install the Home Assistant Companion app and type
+            notify.mobile_app_<your_phone_name> (you can find the exact name
+            under Developer Tools -> Actions by searching notify.mobile_app).
+            Leave empty if you do not want phone alerts.
+          default: ""
+          selector:
+            text: {}
+
+mode: restart
+
+trigger_variables:
+  tv_morning_mode: !input fajr_morning_mode
+  tv_fajr_sensor: !input fajr_reference_sensor
+  tv_fajr_offset_min: !input fajr_custom_minutes_before
+
+variables:
+  var_locks: !input door_locks
+  var_relays: !input door_relays
+  var_daily_open_event: !input daily_prayer_open_event
+  var_morning_mode: !input fajr_morning_mode
+  var_fajr_sensor: !input fajr_reference_sensor
+  var_fajr_offset_min: !input fajr_custom_minutes_before
+  var_friday_all_day: !input keep_unlocked_friday_all_day
+  var_keep_day: !input keep_unlocked_dhuhr_to_ishaa
+  var_delay_min: !input post_iqamah_lock_delay_minutes
+  var_ramadan_extra: !input ramadan_extra_delay_minutes
+  var_ramadan_bs: !input ramadan_binary_sensor
+  var_occupancy: !input hall_occupancy_sensors
+  var_override: !input keep_open_override
+  var_notify_service: !input notify_service
+  is_friday: >-
+    {{
+      (trigger.to_state.attributes.get('prayer_weekday', now().weekday()) | int(now().weekday())) == 4
+      if trigger.id == 'prayer_event'
+      else (now().weekday() == 4)
+    }}
+  should_unlock: >-
+    {% set evt = trigger.to_state.attributes.get('event_type') if trigger.id == 'prayer_event' else '' %}
+    {% set prayer = trigger.to_state.attributes.get('prayer') if trigger.id == 'prayer_event' else '' %}
+    {{
+      (trigger.id == 'custom_fajr_open' and var_morning_mode == 'custom_before_fajr' and (var_fajr_sensor | default('') | length > 0))
+      or (trigger.id == 'fixed_morning_open' and var_morning_mode == 'fixed_morning_time')
+      or (
+        trigger.id == 'prayer_event'
+        and (
+          evt in ['jumuah_khutbah', 'taraweeh', 'eid_takbirat']
+          or (evt == var_daily_open_event and (prayer != 'fajr' or var_morning_mode == 'same_as_daily'))
+        )
+      )
+    }}
+  should_schedule_lock: >-
+    {% set evt = trigger.to_state.attributes.get('event_type') if trigger.id == 'prayer_event' else '' %}
+    {% set prayer = trigger.to_state.attributes.get('prayer') if trigger.id == 'prayer_event' else '' %}
+    {% set shift = (trigger.to_state.attributes.get('shift', 1) | int(1)) if trigger.id == 'prayer_event' else 1 %}
+    {% set total_shifts = (trigger.to_state.attributes.get('total_shifts', 1) | int(1)) if trigger.id == 'prayer_event' else 1 %}
+    {{
+      trigger.id == 'prayer_event'
+      and (
+        (evt == 'jumuah_iqamah' and shift >= total_shifts and (not var_keep_day) and not (var_friday_all_day and is_friday))
+        or (
+          evt == 'iqamah'
+          and (
+            (prayer == 'ishaa')
+            if (var_friday_all_day and is_friday)
+            else ((prayer in ['fajr', 'ishaa']) if var_keep_day else true)
+          )
+        )
+      )
+    }}
+
+trigger:
+  - id: prayer_event
+    platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+  - id: custom_fajr_open
+    platform: template
+    value_template: >-
+      {% if tv_morning_mode == 'custom_before_fajr' and (tv_fajr_sensor | default('') | length > 0) %}
+        {% set current_now = now() %}
+        {% set raw_fajr = state_attr(tv_fajr_sensor, 'next_occurrence') or states(tv_fajr_sensor) %}
+        {% set fajr_dt = raw_fajr | as_datetime(none) %}
+        {{ fajr_dt is not none and (fajr_dt - timedelta(minutes=(tv_fajr_offset_min | int(30)))) <= current_now < (fajr_dt + timedelta(minutes=1)) }}
+      {% else %}
+        {{ false }}
+      {% endif %}
+  - id: fixed_morning_open
+    platform: time
+    at: !input fixed_morning_open_time
+
+condition:
+  - condition: template
+    value_template: "{{ (should_unlock | bool(false)) or (should_schedule_lock | bool(false)) }}"
+
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ should_unlock | bool(false) }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_locks | length > 0 }}"
+            then:
+              - action: lock.unlock
+                target:
+                  entity_id: "{{ var_locks }}"
+          - if:
+              - condition: template
+                value_template: "{{ var_relays | length > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ var_relays }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ should_schedule_lock | bool(false) }}"
+        sequence:
+          - variables:
+              effective_delay_min: >-
+                {% set prayer = trigger.to_state.attributes.get('prayer') %}
+                {% set is_ramadan = var_ramadan_bs | default('') | length > 0 and is_state(var_ramadan_bs, 'on') %}
+                {{ (var_delay_min | int(30)) + ((var_ramadan_extra | int(0)) if (is_ramadan and prayer == 'ishaa') else 0) }}
+          - delay:
+              minutes: "{{ effective_delay_min }}"
+          - variables:
+              fajr_window_already_open: >-
+                {% set sched_dt = trigger.to_state.attributes.get('scheduled_utc') | as_datetime(none) %}
+                {% set cur_fajr = (states(var_fajr_sensor) | as_datetime(none)) if (var_fajr_sensor | default('') | length > 0) else none %}
+                {% set nxt_fajr = ((state_attr(var_fajr_sensor, 'next_occurrence') or states(var_fajr_sensor)) | as_datetime(none)) if (var_fajr_sensor | default('') | length > 0) else none %}
+                {% set fajr_entered_since_iqamah = (
+                  trigger.to_state.attributes.get('prayer') == 'ishaa'
+                  and sched_dt is not none
+                  and (
+                    (cur_fajr is not none and sched_dt < cur_fajr <= now())
+                    or (nxt_fajr is not none and sched_dt < nxt_fajr <= now())
+                  )
+                ) %}
+                {% set in_custom_pre_fajr = (
+                  var_morning_mode == 'custom_before_fajr'
+                  and nxt_fajr is not none
+                  and (nxt_fajr - timedelta(minutes=(var_fajr_offset_min | int(30)))) <= now() < (nxt_fajr + timedelta(minutes=30))
+                ) %}
+                {{ fajr_entered_since_iqamah or in_custom_pre_fajr }}
+          - if:
+              - condition: template
+                value_template: >-
+                  {{
+                    (var_override | default('') | length == 0 or not is_state(var_override, 'on'))
+                    and not (fajr_window_already_open | bool(false))
+                  }}
+            then:
+              - variables:
+                  occupied_sensors: >-
+                    {{ expand(var_occupancy) | selectattr('state', 'eq', 'on') | map(attribute='name') | list }}
+              - if:
+                  - condition: template
+                    value_template: "{{ occupied_sensors | length > 0 }}"
+                then:
+                  - if:
+                      - condition: template
+                        value_template: "{{ var_notify_service | default('') | length > 0 }}"
+                    then:
+                      - action: "{{ var_notify_service }}"
+                        data:
+                          title: "Mosque Doors Kept Unlocked"
+                          message: >-
+                            Auto-lock skipped because occupancy is still active:
+                            {{ occupied_sensors | join(', ') }}.
+                else:
+                  - if:
+                      - condition: template
+                        value_template: "{{ var_locks | length > 0 }}"
+                    then:
+                      - action: lock.lock
+                        target:
+                          entity_id: "{{ var_locks }}"
+                  - if:
+                      - condition: template
+                        value_template: "{{ var_relays | length > 0 }}"
+                    then:
+                      - action: homeassistant.turn_off
+                        target:
+                          entity_id: "{{ var_relays }}"

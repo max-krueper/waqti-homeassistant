@@ -1,0 +1,191 @@
+blueprint:
+  name: "Waqti: Nightly Mosque Shutoff & Open-Window Safety Check"
+  author: Waqti
+  description: >-
+    Automatically switches off forgotten tea-kitchen appliances, classroom plugs,
+    and hall lights after Ishaa — and checks every door, window, and motion
+    sensor so caretakers get a quick phone summary if anything was left open.
+
+    **How it works step by step:**
+    - **When night prayer finishes:** Starts counting your chosen closing delay after Ishaa congregation starts (Iqamah) — or automatically waits until after Taraweeh + 60 min during Ramadan if your Ramadan sensor is selected.
+    - **After the waiting period:** Checks your optional Overnight / Qiyam Override switch; if not paused, switches OFF all selected appliances, kitchen plugs, and lights.
+    - **Safety checklist alert:** Scans all chosen door/window sensors and room motion sensors and texts your caretaker only if a window/door is still open or a room is still occupied.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/mosque_night_closing_check.yaml
+  input:
+    schedule_and_shutoff_section:
+      name: "1. Mosque Schedule & Nightly Power Shutoff"
+      icon: mdi:power-plug-off
+      description: Connect your Waqti schedule and choose the lights, tea-kitchen urns, and classroom plugs to power off at night.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your mosque's Waqti "Prayer Event" from the dropdown list.
+            Only schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        non_essential_switches_and_lights:
+          name: Kitchen Appliances, Classroom Plugs & Non-Essential Lights
+          description: >-
+            Select tea boilers, coffee makers, classroom smart plugs, or hall
+            lights that should always be switched OFF automatically at closing
+            time.
+          selector:
+            entity:
+              domain:
+                - switch
+                - light
+              multiple: true
+        closing_delay_minutes:
+          name: Wait Time After Ishaa / Taraweeh Before Shutoff (minutes)
+          description: >-
+            How many minutes to wait after Ishaa congregation starts before
+            shutting things down (during Ramadan, if you link the Ramadan Active
+            sensor below, the sweep waits until 60 minutes + this delay after
+            Taraweeh starts).
+          default: 45
+          selector:
+            number:
+              min: 15
+              max: 180
+              step: 5
+              unit_of_measurement: min
+
+    safety_check_section:
+      name: "2. Open Window, Door & Room Motion Check (Optional)"
+      icon: mdi:shield-home
+      description: >-
+        Optionally check window/door contacts and motion sensors at closing time
+        and send a phone checklist only if something was left open.
+      collapsed: false
+      input:
+        open_contact_sensors:
+          name: Window & Exit Door Contact Sensors (optional)
+          description: >-
+            Optional open/close sensors on windows, emergency exits, or roof
+            hatches. Any sensor still showing "open" is included in the caretaker
+            alert.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        occupancy_sensors:
+          name: Prayer Hall & Classroom Motion Sensors (optional)
+          description: >-
+            Optional motion or presence sensors checked at closing time so you
+            know if anyone is still in classrooms, library, or upstairs halls.
+          default: []
+          selector:
+            entity:
+              domain: binary_sensor
+              multiple: true
+        notify_service:
+          name: Caretaker Phone Notification Service (optional)
+          description: >-
+            Optional: To receive closing-sweep alerts on your phone, install the
+            Home Assistant Companion app and type
+            notify.mobile_app_<your_phone_name> (you can find your exact phone
+            name under Developer Tools -> Actions by searching notify.mobile_app).
+            Leave empty if you do not want phone alerts.
+          default: ""
+          selector:
+            text: {}
+
+    ramadan_and_override_section:
+      name: "3. Ramadan Extension & Overnight Event Pause (Optional)"
+      icon: mdi:weather-night
+      description: >-
+        Automatically stay open later during Ramadan nights and pause the shutoff
+        during special youth or Qiyam overnight gatherings.
+      collapsed: true
+      input:
+        ramadan_binary_sensor:
+          name: Waqti Ramadan Active Sensor (optional)
+          description: >-
+            Pick your Waqti "Ramadan Active" indicator so night closing
+            automatically waits until after Taraweeh during Ramadan.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: binary_sensor
+        bypass_switch:
+          name: Overnight Youth / Qiyam Pause Switch (optional)
+          description: >-
+            Optional switch for I'tikaf, Qiyam nights, or weekend camps: while
+            this switch is ON, the nightly power-off and alert sweep is skipped.
+          default: ""
+          selector:
+            entity:
+              domain:
+                - input_boolean
+                - switch
+
+mode: restart
+
+variables:
+  var_shutoff: !input non_essential_switches_and_lights
+  var_contacts: !input open_contact_sensors
+  var_occupancy: !input occupancy_sensors
+  var_delay: !input closing_delay_minutes
+  var_ramadan_bs: !input ramadan_binary_sensor
+  var_bypass: !input bypass_switch
+  var_notify_service: !input notify_service
+
+trigger:
+  - platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+condition:
+  - condition: template
+    value_template: >-
+      {% set evt = trigger.to_state.attributes.get('event_type') %}
+      {% set prayer = trigger.to_state.attributes.get('prayer') %}
+      {% set is_ramadan = var_ramadan_bs | default('') | length > 0 and is_state(var_ramadan_bs, 'on') %}
+      {{ (evt == 'taraweeh' and is_ramadan) or (evt == 'iqamah' and prayer == 'ishaa' and not is_ramadan) }}
+
+action:
+  - delay:
+      minutes: >-
+        {% set evt = trigger.to_state.attributes.get('event_type') %}
+        {{ (var_delay | int(45)) + (60 if evt == 'taraweeh' else 0) }}
+  - if:
+      - condition: template
+        value_template: "{{ var_bypass | default('') | length == 0 or not is_state(var_bypass, 'on') }}"
+    then:
+      - if:
+          - condition: template
+            value_template: "{{ var_shutoff | length > 0 }}"
+        then:
+          - action: homeassistant.turn_off
+            target:
+              entity_id: "{{ var_shutoff }}"
+      - variables:
+          open_items: >-
+            {{ expand(var_contacts) | selectattr('state', 'eq', 'on') | map(attribute='name') | list }}
+          active_rooms: >-
+            {{ expand(var_occupancy) | selectattr('state', 'eq', 'on') | map(attribute='name') | list }}
+      - if:
+          - condition: template
+            value_template: >-
+              {{ var_notify_service | default('') | length > 0 and ((open_items | length > 0) or (active_rooms | length > 0)) }}
+        then:
+          - action: "{{ var_notify_service }}"
+            data:
+              title: "Mosque Night Closing Alert"
+              message: >-
+                {% if open_items | length > 0 %}Open doors/windows: {{ open_items | join(', ') }}. {% endif %}
+                {% if active_rooms | length > 0 %}Occupied zones: {{ active_rooms | join(', ') }}.{% endif %}

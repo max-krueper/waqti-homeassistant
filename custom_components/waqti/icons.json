@@ -1,0 +1,114 @@
+{
+  "entity": {
+    "sensor": {
+      "fajr": { "default": "mdi:weather-sunset-up" },
+      "imsak": { "default": "mdi:silverware-fork-knife" },
+      "fajr_certain": { "default": "mdi:weather-sunset-up" },
+      "shuruk": { "default": "mdi:weather-sunny" },
+      "duha": { "default": "mdi:weather-sunny" },
+      "istiwa": { "default": "mdi:sun-clock" },
+      "dhuhr": { "default": "mdi:weather-sunny" },
+      "asr": { "default": "mdi:weather-partly-cloudy" },
+      "asr_two_shadow": { "default": "mdi:weather-partly-cloudy" },
+      "asr_end": { "default": "mdi:weather-sunset-down" },
+      "maghrib": { "default": "mdi:weather-sunset-down" },
+      "ishaa": { "default": "mdi:weather-night" },
+      "end_ishaa": { "default": "mdi:weather-night" },
+      "first_third_night": { "default": "mdi:weather-night" },
+      "half_night": { "default": "mdi:moon-waning-crescent" },
+      "third_night": { "default": "mdi:star-crescent" },
+      "first_third_shuruk": { "default": "mdi:weather-night-partly-cloudy" },
+      "fasting_duration": { "default": "mdi:timer-outline" },
+      "night_duration": { "default": "mdi:weather-night" },
+      "sunshine_duration": { "default": "mdi:white-balance-sunny" },
+      "fajr_iqamah": { "default": "mdi:mosque" },
+      "dhuhr_iqamah": { "default": "mdi:mosque" },
+      "asr_iqamah": { "default": "mdi:mosque" },
+      "maghrib_iqamah": { "default": "mdi:mosque" },
+      "ishaa_iqamah": { "default": "mdi:mosque" },
+      "jumuah_khutbah": { "default": "mdi:account-voice" },
+      "jumuah_iqamah": { "default": "mdi:mosque" },
+      "jumuah_2_khutbah": { "default": "mdi:account-voice" },
+      "jumuah_2_iqamah": { "default": "mdi:mosque" },
+      "jumuah_3_khutbah": { "default": "mdi:account-voice" },
+      "jumuah_3_iqamah": { "default": "mdi:mosque" },
+      "taraweeh": { "default": "mdi:moon-waxing-crescent" },
+      "qiyam": { "default": "mdi:star-crescent" },
+      "eid_prayer": { "default": "mdi:mosque-outline" },
+      "active_announcement": { "default": "mdi:bullhorn-outline" },
+      "khutbah_topic": { "default": "mdi:book-open-variant" },
+      "mosque_info": { "default": "mdi:information-outline" },
+      "current_prayer": { "default": "mdi:clock-outline" },
+      "next_prayer": { "default": "mdi:clock-fast" },
+      "next_prayer_time": { "default": "mdi:calendar-clock" },
+      "next_iqamah_time": { "default": "mdi:mosque" },
+      "hijri_date": { "default": "mdi:calendar-star" },
+      "qibla_bearing": { "default": "mdi:compass-rose" },
+      "qibla_distance": { "default": "mdi:map-marker-distance" }
+    },
+    "binary_sensor": {
+      "prohibited_prayer_time": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:cancel",
+          "off": "mdi:check-circle-outline"
+        }
+      },
+      "fasting_active": {
+        "default": "mdi:moon-waning-crescent",
+        "state": {
+          "on": "mdi:star-crescent",
+          "off": "mdi:food-fork-drink"
+        }
+      },
+      "ramadan_active": {
+        "default": "mdi:moon-new",
+        "state": {
+          "on": "mdi:star-crescent",
+          "off": "mdi:calendar-blank"
+        }
+      },
+      "congregation_window": {
+        "default": "mdi:mosque",
+        "state": {
+          "on": "mdi:cellphone-off",
+          "off": "mdi:mosque"
+        }
+      },
+      "combine_ishaa": {
+        "default": "mdi:weather-night",
+        "state": {
+          "on": "mdi:link-variant",
+          "off": "mdi:weather-night"
+        }
+      },
+      "urgent_announcement": {
+        "default": "mdi:bell-outline",
+        "state": {
+          "on": "mdi:alert-circle",
+          "off": "mdi:bell-outline"
+        }
+      }
+    },
+    "calendar": {
+      "prayer_calendar": {
+        "default": "mdi:calendar-month"
+      }
+    },
+    "image": {
+      "mosque_logo": {
+        "default": "mdi:image-outline"
+      }
+    },
+    "event": {
+      "prayer_event": {
+        "default": "mdi:bell-ring-outline"
+      }
+    }
+  },
+  "services": {
+    "refresh_schedule": {
+      "service": "mdi:refresh"
+    }
+  }
+}

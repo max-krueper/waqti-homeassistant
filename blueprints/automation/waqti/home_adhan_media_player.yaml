@@ -1,0 +1,274 @@
+blueprint:
+  name: "Waqti: Home Call to Prayer (Adhan) Speaker & Fasting Reminders"
+  author: Waqti
+  description: >-
+    Automatically plays the Call to Prayer (Adhan) on your home smart speakers
+    at each chosen prayer time — with support for a separate dawn (Fajr) Adhan,
+    automatic TV pausing, and optional Ramadan Suhur & Iftar reminders.
+
+    **How it works step by step:**
+    - **Before playing audio (optional):** Pauses any selected TVs or living-room speakers so the Adhan isn't drowned out.
+    - **At each enabled Adhan:** Sets your speakers to your chosen volume and plays your standard Adhan MP3 (or your special Fajr MP3 at dawn).
+    - **At Suhur & Iftar (optional):** Sends a dashboard and/or phone reminder before dawn fast cutoff (default 30 min early, adjustable in Settings -> Devices & Services -> Waqti -> Configure -> Automation lead & silence times) and at Maghrib sunset.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/home_adhan_media_player.yaml
+  input:
+    schedule_and_speakers_section:
+      name: "1. Your Schedule & Smart Speakers"
+      icon: mdi:speaker-wireless
+      description: Pick your Waqti prayer schedule and the smart speakers that should play the Adhan.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Home or Mosque Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your Waqti "Prayer Event" from the dropdown list — this only
+            shows schedules created by your Waqti integration.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        target_speakers:
+          name: Adhan Speakers
+          description: >-
+            Select one or more smart speakers, Sonos/Google/Echo devices, or
+            speaker groups that should play the Adhan audio.
+          selector:
+            target:
+              entity:
+                domain: media_player
+        volume_level:
+          name: Speaker Volume During Adhan
+          description: >-
+            How loud the speakers should be when the Adhan plays (0.30 = quiet
+            30%, 0.65 = medium 65%, 1.00 = full 100% volume).
+          default: 0.65
+          selector:
+            number:
+              min: 0.05
+              max: 1.0
+              step: 0.05
+              mode: slider
+
+    audio_files_section:
+      name: "2. Call to Prayer (Adhan) Audio Files"
+      icon: mdi:music-note
+      description: Choose which Adhan audio recordings to play on your speakers.
+      collapsed: false
+      input:
+        adhan_media_url:
+          name: Main Adhan Audio File or Web Link
+          description: >-
+            The Adhan recording played for Dhuhr, Asr, Maghrib, and Ishaa (and
+            Fajr if no separate Fajr file is set below). Tip: To use your own
+            MP3 recording, click Media in the left Home Assistant sidebar ->
+            My Media -> Upload media, and upload "adhan.mp3" (or your file).
+            Then use "media-source://media_source/local/<filename>.mp3", or paste
+            any direct http:// / https:// audio link.
+          default: "media-source://media_source/local/adhan.mp3"
+          selector:
+            text: {}
+        fajr_adhan_media_url:
+          name: Special Dawn (Fajr) Adhan Audio (optional)
+          description: >-
+            Optional separate recording for Fajr dawn prayer (for example one
+            including "As-salatu khayrun min an-nawm"). Leave empty to use your
+            Main Adhan Audio above for Fajr too. Tip: Upload "fajr_adhan.mp3"
+            under Media -> My Media -> Upload media and enter
+            "media-source://media_source/local/fajr_adhan.mp3".
+          default: ""
+          selector:
+            text: {}
+
+    which_prayers_section:
+      name: "3. Which Daily Prayers Should Play Audio?"
+      icon: mdi:clock-check-outline
+      description: >-
+        Turn individual daily prayers ON or OFF (for example, turn Fajr OFF if
+        you prefer quiet mornings in bedrooms).
+      collapsed: false
+      input:
+        enable_fajr:
+          name: Play Adhan at Fajr (Dawn)
+          description: Turn OFF if you want the house to stay quiet at dawn.
+          default: true
+          selector:
+            boolean: {}
+        enable_dhuhr:
+          name: Play Adhan at Dhuhr (Midday)
+          description: Plays your Main Adhan Audio when Dhuhr begins.
+          default: true
+          selector:
+            boolean: {}
+        enable_asr:
+          name: Play Adhan at Asr (Afternoon)
+          description: Plays your Main Adhan Audio when Asr begins.
+          default: true
+          selector:
+            boolean: {}
+        enable_maghrib:
+          name: Play Adhan at Maghrib (Sunset)
+          description: Plays your Main Adhan Audio when Maghrib begins.
+          default: true
+          selector:
+            boolean: {}
+        enable_ishaa:
+          name: Play Adhan at Ishaa (Night)
+          description: Plays your Main Adhan Audio when Ishaa begins.
+          default: true
+          selector:
+            boolean: {}
+
+    extras_section:
+      name: "4. Pause TV & Ramadan / Fasting Reminders (Optional)"
+      icon: mdi:television-pause
+      description: >-
+        Optional conveniences: automatically pause TVs during Adhan and get
+        reminders before dawn fast cutoff (Suhur) and at sunset (Iftar).
+      collapsed: true
+      input:
+        pause_media_players:
+          name: TVs or Music Players to Pause During Adhan (optional)
+          description: >-
+            Optional: Pick living-room TVs or receivers that should pause
+            automatically right before the Adhan starts playing.
+          default: {}
+          selector:
+            target:
+              entity:
+                domain: media_player
+        notify_suhur_iftar:
+          name: Show Suhur & Iftar Banner in Home Assistant Dashboard
+          description: >-
+            When ON, creates a visible notification card in Home Assistant's
+            sidebar notification bell shortly before dawn fast cutoff (Suhur)
+            and when Maghrib sunset arrives (Iftar).
+          default: false
+          selector:
+            boolean: {}
+        mobile_notify_service:
+          name: Phone Alert Service for Suhur & Iftar (optional)
+          description: >-
+            Optional: To receive Suhur and Iftar alerts on your phone, install
+            the Home Assistant Companion app and type
+            notify.mobile_app_<your_phone_name> (you can find your exact phone
+            name under Developer Tools -> Actions by searching notify.mobile_app).
+            Leave empty if you do not want phone alerts.
+          default: ""
+          selector:
+            text: {}
+
+mode: queued
+max: 5
+
+variables:
+  var_fajr_url: !input fajr_adhan_media_url
+  var_standard_url: !input adhan_media_url
+  var_enable_fajr: !input enable_fajr
+  var_enable_dhuhr: !input enable_dhuhr
+  var_enable_asr: !input enable_asr
+  var_enable_maghrib: !input enable_maghrib
+  var_enable_ishaa: !input enable_ishaa
+  var_pause_targets: !input pause_media_players
+  var_notify_suhur_iftar: !input notify_suhur_iftar
+  var_mobile_notify: !input mobile_notify_service
+
+trigger:
+  - platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+condition:
+  - condition: template
+    value_template: >-
+      {% set evt = trigger.to_state.attributes.get('event_type') %}
+      {% set prayer = trigger.to_state.attributes.get('prayer') %}
+      {{
+        (
+          evt == 'adhan'
+          and (
+            (prayer == 'fajr' and var_enable_fajr)
+            or (prayer == 'dhuhr' and var_enable_dhuhr)
+            or (prayer == 'asr' and var_enable_asr)
+            or (prayer == 'maghrib' and var_enable_maghrib)
+            or (prayer == 'ishaa' and var_enable_ishaa)
+          )
+        )
+        or (
+          evt in ['suhur_warning', 'iftar']
+          and (var_notify_suhur_iftar or (var_mobile_notify | default('') | length > 0))
+        )
+      }}
+
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.to_state.attributes.get('event_type') == 'adhan' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_pause_targets is mapping and var_pause_targets | length > 0 }}"
+            then:
+              - action: media_player.media_pause
+                target: !input pause_media_players
+          - action: media_player.volume_set
+            target: !input target_speakers
+            data:
+              volume_level: !input volume_level
+          - action: media_player.play_media
+            target: !input target_speakers
+            data:
+              media_content_type: music
+              media_content_id: >-
+                {% if trigger.to_state.attributes.get('prayer') == 'fajr' and var_fajr_url | default('') | length > 0 %}
+                  {{ var_fajr_url }}
+                {% else %}
+                  {{ var_standard_url }}
+                {% endif %}
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.to_state.attributes.get('event_type') == 'suhur_warning' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_notify_suhur_iftar }}"
+            then:
+              - action: persistent_notification.create
+                data:
+                  title: "Waqti Suhur Reminder"
+                  message: "Fajr / Suhur cutoff is approaching soon."
+          - if:
+              - condition: template
+                value_template: "{{ var_mobile_notify | default('') | length > 0 }}"
+            then:
+              - action: "{{ var_mobile_notify }}"
+                data:
+                  title: "Waqti Suhur Reminder"
+                  message: "Fajr / Suhur cutoff is approaching soon ({{ trigger.to_state.attributes.get('local_time', '') }})."
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.to_state.attributes.get('event_type') == 'iftar' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_notify_suhur_iftar }}"
+            then:
+              - action: persistent_notification.create
+                data:
+                  title: "Waqti Iftar"
+                  message: "Maghrib has arrived — time to break fast."
+          - if:
+              - condition: template
+                value_template: "{{ var_mobile_notify | default('') | length > 0 }}"
+            then:
+              - action: "{{ var_mobile_notify }}"
+                data:
+                  title: "Waqti Iftar"
+                  message: "Maghrib has arrived — time to break fast ({{ trigger.to_state.attributes.get('local_time', '') }})."

@@ -1,0 +1,289 @@
+blueprint:
+  name: "Waqti: Friday Prayer (Jumu'ah) Quiet Sermon Fans & Overflow Hall"
+  author: Waqti
+  description: >-
+    Keeps your main prayer hall quiet during the Friday sermon (Khutbah) by
+    lowering loud fans, flushes fresh air at full speed between multiple Friday
+    shifts (or when air gets stuffy), and turns overflow-hall lights and screens
+    ON before the 1st shift and OFF after the last Friday shift.
+
+    **How it works step by step:**
+    - **Before 1st Friday shift (at Pre-Adhan):** Switches ON your ventilation fans and any basement/overflow-room lights or screens. Adjust Pre-Adhan minutes under Settings -> Devices & Services -> Waqti -> Configure -> Automation lead & silence times.
+    - **During the Friday sermon (Khutbah):** Lowers variable-speed fans to your quiet percentage so worshippers can hear clearly without background hum.
+    - **Between Friday shifts (or on high CO2):** Boosts fresh air at high speed between congregations and optionally texts the caretaker if CO2 gets too high.
+    - **After the final Friday shift:** Waits your chosen shutoff delay, then turns OFF main fans and overflow rooms cleanly.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/mosque_jumuah_ventilation_and_overflow.yaml
+  input:
+    schedule_and_fans_section:
+      name: "1. Mosque Schedule & Main Hall Fans"
+      icon: mdi:fan
+      description: Connect your Waqti schedule and the main prayer-hall ventilation or exhaust fans.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your mosque's Waqti "Prayer Event" from the dropdown list.
+            Only schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        ventilation_fans:
+          name: Main Prayer Hall Ventilation / Exhaust Fans
+          description: >-
+            Pick the smart fans or exhaust fan switches serving the main hall.
+          selector:
+            entity:
+              domain:
+                - fan
+                - switch
+              multiple: true
+
+    fan_speed_section:
+      name: "2. Quiet Sermon Speed & Fresh-Air Boost"
+      icon: mdi:speedometer
+      description: >-
+        Control quiet fan speed during the sermon, high-speed fresh-air flushing
+        between shifts, and automatic shutoff after Friday prayer ends.
+      collapsed: false
+      input:
+        use_fan_percentage:
+          name: Fans Support Speed Percentage (0-100%)
+          description: >-
+            Turn ON if your fans let you pick a percentage speed (for example
+            25% quiet vs 100% boost). Leave OFF if your fans only have simple
+            ON/OFF wall switches.
+          default: false
+          selector:
+            boolean: {}
+        khutbah_quiet_percentage:
+          name: Quiet Fan Speed During Friday Sermon (%)
+          description: >-
+            Low fan speed used while the Imam delivers the Khutbah so fans stay
+            whisper-quiet (only used when Speed Percentage above is ON).
+          default: 25
+          selector:
+            number:
+              min: 0
+              max: 100
+              step: 5
+              unit_of_measurement: "%"
+        inter_shift_boost_percentage:
+          name: Fresh-Air Flush Speed Between Friday Shifts (%)
+          description: >-
+            High fan speed used between back-to-back Friday shifts (or if room
+            CO2 is high) to clear stale air quickly (only used when Speed
+            Percentage above is ON).
+          default: 100
+          selector:
+            number:
+              min: 50
+              max: 100
+              step: 5
+              unit_of_measurement: "%"
+        post_final_shift_off_minutes:
+          name: Shutoff Delay After Final Friday Iqamah (minutes)
+          description: >-
+            Minutes to keep ventilation and overflow halls running after the
+            last Friday congregation starts so the hall airs out before shutoff.
+          default: 30
+          selector:
+            number:
+              min: 10
+              max: 90
+              step: 5
+              unit_of_measurement: min
+
+    overflow_section:
+      name: "3. Extra / Basement Overflow Hall (Optional)"
+      icon: mdi:office-building-marker
+      description: >-
+        Automatically power lights, audio, or TV screens in extra Friday prayer
+        rooms (such as basement, sisters' annex, or youth hall).
+      collapsed: true
+      input:
+        overflow_hall_entities:
+          name: Overflow Hall Lights, Switches & Screens (optional)
+          description: >-
+            Entities automatically switched ON before the 1st Friday shift and
+            switched OFF after the final Friday shift finishes.
+          default: []
+          selector:
+            entity:
+              domain:
+                - light
+                - switch
+                - media_player
+              multiple: true
+
+    air_quality_section:
+      name: "4. Stuffy Air (CO2) Sensor & Caretaker Alert (Optional)"
+      icon: mdi:molecule-co2
+      description: >-
+        Optionally monitor hall air quality (CO2) after each Friday congregation
+        and trigger an extra fresh-air flush + phone alert when the room gets stuffy.
+      collapsed: true
+      input:
+        co2_sensor:
+          name: Prayer Hall CO2 Air Quality Sensor (optional)
+          description: >-
+            Optional CO2 sensor in the main hall. Fresh outdoor air is around
+            400-800 ppm; crowded indoor halls above 1200 ppm feel stuffy.
+          default: ""
+          selector:
+            entity:
+              domain: sensor
+        co2_threshold_ppm:
+          name: High CO2 Alert & Flush Limit (ppm)
+          description: >-
+            If CO2 reaches or exceeds this number (default 1200 ppm = stuffy
+            room), fans flush at boost speed and the caretaker gets a phone
+            warning.
+          default: 1200
+          selector:
+            number:
+              min: 600
+              max: 2500
+              step: 50
+              unit_of_measurement: ppm
+        notify_service:
+          name: Caretaker Phone Notification Service (optional)
+          description: >-
+            Optional: To alert a caretaker when hall CO2 gets high, install the
+            Home Assistant Companion app and type
+            notify.mobile_app_<your_phone_name> (you can find your exact phone
+            name under Developer Tools -> Actions by searching notify.mobile_app).
+            Leave empty if you do not want phone alerts.
+          default: ""
+          selector:
+            text: {}
+
+mode: restart
+
+variables:
+  var_fans: !input ventilation_fans
+  var_use_pct: !input use_fan_percentage
+  var_quiet_pct: !input khutbah_quiet_percentage
+  var_boost_pct: !input inter_shift_boost_percentage
+  var_overflow: !input overflow_hall_entities
+  var_co2_sensor: !input co2_sensor
+  var_co2_limit: !input co2_threshold_ppm
+  var_off_delay: !input post_final_shift_off_minutes
+  var_notify_service: !input notify_service
+
+trigger:
+  - platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.get('prayer') == 'jumuah'
+         and trigger.to_state.attributes.get('event_type') in [
+           'pre_adhan',
+           'jumuah_khutbah',
+           'jumuah_iqamah'
+         ] }}
+
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state.attributes.get('event_type') == 'pre_adhan'
+                 and (trigger.to_state.attributes.get('shift', 1) | int(1)) == 1 }}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_overflow | length > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ var_overflow }}"
+          - action: homeassistant.turn_on
+            target:
+              entity_id: "{{ var_fans }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.to_state.attributes.get('event_type') == 'jumuah_khutbah' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_use_pct }}"
+            then:
+              - action: fan.set_percentage
+                target:
+                  entity_id: "{{ var_fans }}"
+                data:
+                  percentage: "{{ var_quiet_pct | int(25) }}"
+            else:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ var_fans }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.to_state.attributes.get('event_type') == 'jumuah_iqamah' }}"
+        sequence:
+          - variables:
+              shift_num: "{{ trigger.to_state.attributes.get('shift', 1) | int(1) }}"
+              total_shifts: "{{ trigger.to_state.attributes.get('total_shifts', 1) | int(1) }}"
+              co2_high: >-
+                {{ var_co2_sensor | default('') | length > 0 and (states(var_co2_sensor) | float(0)) >= (var_co2_limit | float(1200)) }}
+          - if:
+              - condition: template
+                value_template: "{{ co2_high and var_notify_service | default('') | length > 0 }}"
+            then:
+              - action: "{{ var_notify_service }}"
+                data:
+                  title: "Jumu'ah Hall CO2 High"
+                  message: >-
+                    Prayer hall CO2 reached {{ states(var_co2_sensor) }} ppm after
+                    {{ trigger.to_state.attributes.get('label', 'Jumuah') }}. Boosting ventilation.
+          - if:
+              - condition: template
+                value_template: "{{ shift_num < total_shifts }}"
+            then:
+              - if:
+                  - condition: template
+                    value_template: "{{ var_use_pct }}"
+                then:
+                  - action: fan.set_percentage
+                    target:
+                      entity_id: "{{ var_fans }}"
+                    data:
+                      percentage: "{{ var_boost_pct | int(100) }}"
+                else:
+                  - action: homeassistant.turn_on
+                    target:
+                      entity_id: "{{ var_fans }}"
+            else:
+              - if:
+                  - condition: template
+                    value_template: "{{ co2_high and var_use_pct }}"
+                then:
+                  - action: fan.set_percentage
+                    target:
+                      entity_id: "{{ var_fans }}"
+                    data:
+                      percentage: "{{ var_boost_pct | int(100) }}"
+              - delay:
+                  minutes: "{{ var_off_delay | int(30) }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ var_overflow | length > 0 }}"
+                then:
+                  - action: homeassistant.turn_off
+                    target:
+                      entity_id: "{{ var_overflow }}"
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: "{{ var_fans }}"

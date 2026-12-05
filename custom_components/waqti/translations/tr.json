@@ -1,0 +1,375 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Waqti Namaz Vakitlerini Kur",
+        "description": "Namaz ve cami vakitlerinin nasıl yapılandırılacağını seçin. Waqti (https://www.waqti.app) tarafından sağlanır.",
+        "menu_options": {
+          "mosque_sync": "Waqti Cami Ağı ile Eşitle (Mosque Studio)",
+          "manual": "Manuel yapılandırma (Ev veya Bağımsız Cami)"
+        }
+      },
+      "mosque_sync": {
+        "title": "Waqti Cami Ağı Eşitleme",
+        "description": "Bir Waqti cami slug'ı, waqti.app/mosques/... URL'si veya 5 haneli Masjid TV kodu girin ya da yakınınızdaki camileri arayın.",
+        "data": {
+          "mosque_identifier": "Cami slug, URL veya TV kodu (isteğe bağlı)",
+          "search_query": "Cami adı veya şehir ara (isteğe bağlı)",
+          "latitude": "Enlem",
+          "longitude": "Boylam",
+          "radius_km": "Arama yarıçapı (km)"
+        }
+      },
+      "mosque_select": {
+        "title": "Cami Seçin",
+        "description": "Hesaplama yöntemi, ikamet kuralları ve Cuma vakitlerinin eşitleneceği camiyi seçin.",
+        "data": {
+          "mosque_slug": "Cami"
+        }
+      },
+      "manual": {
+        "title": "Manuel Vakit Hesaplama",
+        "description": "api.waqti.app/v1 üzerinden astronomik vakit hesaplamasını yapılandırın.",
+        "data": {
+          "name": "Konum veya Cami Adı",
+          "latitude": "Enlem",
+          "longitude": "Boylam",
+          "elevation": "Rakım (metre)",
+          "timezone": "IANA Saat Dilimi",
+          "method": "Hesaplama Standardı",
+          "asr_method": "İkindi Mezhep Kuralı",
+          "fajr_mode": "İmsak / Sabah Modu",
+          "profile_type": "Kullanım Profili"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Waqti API sunucularına bağlanılamadı. İnternet bağlantınızı kontrol edin.",
+      "invalid_input": "Geçersiz konum, parametre veya cami kimliği.",
+      "invalid_timezone": "Geçersiz IANA saat dilimi (örneğin Europe/Berlin veya Europe/Istanbul).",
+      "mosque_not_found": "Bu slug, URL veya TV koduyla eşleşen yayınlanmış bir cami bulunamadı.",
+      "no_mosques_found": "Aramanızla eşleşen cami bulunamadı.",
+      "rate_limited": "Waqti API istek limiti aşıldı. Kısa bir süre bekleyip tekrar deneyin.",
+      "unknown": "Waqti yapılandırılırken beklenmeyen bir hata oluştu."
+    },
+    "abort": {
+      "already_configured": "Bu Waqti camisi veya profili zaten yapılandırılmış.",
+      "reconfigure_successful": "Waqti yapılandırması başarıyla güncellendi."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Waqti Seçenekleri",
+        "description": "Otomasyon ön sürelerini, hesaplama ayarlarını, yerel ikamet kurallarını veya Cuma vakitlerini düzenleyin.",
+        "menu_options": {
+          "automation_leads": "Otomasyon ön ve sessizlik süreleri",
+          "calculation_overrides": "Hesaplama yöntemi ve fıkıh ayarları",
+          "iqamah_rules": "Yerel İkamet programı",
+          "jumuah_settings": "Cuma namazı programı",
+          "special_prayers": "Ramazan ve Bayram vakitleri"
+        }
+      },
+      "automation_leads": {
+        "title": "Otomasyon Ön ve Sessizlik Süreleri",
+        "description": "Ezan öncesi, ikamet öncesi, geri sayım zili, imsak, sahur ve cemaat penceresi otomasyonlarını yapılandırın.",
+        "data": {
+          "pre_adhan_minutes": "Ezan öncesi hatırlatma (dakika)",
+          "pre_iqamah_minutes": "İkamet öncesi hatırlatma (dakika)",
+          "pre_iqamah_countdown_seconds": "İkamet öncesi geri sayım zili (saniye, 0 = kapalı)",
+          "imsak_offset_minutes": "Sabah öncesi İmsak temkin payı (dakika)",
+          "suhur_warning_minutes": "Sabah/Fecr öncesi sahur uyarısı (dakika)",
+          "silence_minutes": "Cemaat sessizlik penceresi (ikamet sonrası dakika)"
+        }
+      },
+      "calculation_overrides": {
+        "title": "Hesaplama Yöntemi ve Ayarlar",
+        "description": "Standart, şafak açıları, yüksek enlem kuralı, Hicri düzeltme ve temkin sürelerini özelleştirin.",
+        "data": {
+          "method": "Hesaplama Standardı",
+          "asr_method": "İkindi Mezhep Kuralı",
+          "fajr_mode": "İmsak / Sabah Modu",
+          "fajr_angle": "Özel İmsak açısı (derece, isteğe bağlı)",
+          "ishaa_angle": "Özel Yatsı açısı (derece, isteğe bağlı)",
+          "fajr_method": "Yüksek enlem İmsak kuralı",
+          "ishaa_method": "Yüksek enlem Yatsı kuralı",
+          "end_ishaa_method": "Yatsı bitiş sınırı",
+          "rounding": "Dakika yuvarlama kuralı",
+          "date_adjustment": "Hicri ay düzeltmesi (gün)",
+          "security_fajr": "İmsak temkin süresi (dakika)",
+          "security_shuruk": "Güneş temkin süresi (dakika)",
+          "security_dhuhr": "Öğle temkin süresi (dakika)",
+          "security_asr": "İkindi temkin süresi (dakika)",
+          "security_maghrib": "Akşam temkin süresi (dakika)",
+          "security_ishaa": "Yatsı temkin süresi (dakika)"
+        }
+      },
+      "iqamah_rules": {
+        "title": "Yerel İkamet Kuralları",
+        "description": "Her vakit için ikamet zamanını ezan sonrası dakika veya sabit HH:MM saati olarak ayarlayın.",
+        "data": {
+          "fajr_mode": "Sabah ikamet modu",
+          "fajr_offset": "Sabah farkı (dakika)",
+          "fajr_fixed": "Sabah sabit saat (HH:MM)",
+          "dhuhr_mode": "Öğle ikamet modu",
+          "dhuhr_offset": "Öğle farkı (dakika)",
+          "dhuhr_fixed": "Öğle sabit saat (HH:MM)",
+          "asr_mode": "İkindi ikamet modu",
+          "asr_offset": "İkindi farkı (dakika)",
+          "asr_fixed": "İkindi sabit saat (HH:MM)",
+          "maghrib_mode": "Akşam ikamet modu",
+          "maghrib_offset": "Akşam farkı (dakika)",
+          "maghrib_fixed": "Akşam sabit saat (HH:MM)",
+          "ishaa_mode": "Yatsı ikamet modu",
+          "ishaa_offset": "Yatsı farkı (dakika)",
+          "ishaa_fixed": "Yatsı sabit saat (HH:MM)"
+        }
+      },
+      "jumuah_settings": {
+        "title": "Cuma Namazı Programı",
+        "description": "Haftalık en fazla 3 Cuma hutbesi ve ikamet vardiyasını yapılandırın.",
+        "data": {
+          "jumuah_enabled": "Cuma sensör ve olaylarını etkinleştir",
+          "jumuah_khutbah_time": "1. Cuma hutbesi başlangıcı (HH:MM)",
+          "jumuah_iqamah_time": "1. Cuma ikamet saati (HH:MM)",
+          "jumuah_2_enabled": "2. Cuma vardiyasını etkinleştir",
+          "jumuah_2_khutbah_time": "2. Cuma hutbesi başlangıcı (HH:MM)",
+          "jumuah_2_iqamah_time": "2. Cuma ikamet saati (HH:MM)",
+          "jumuah_3_enabled": "3. Cuma vardiyasını etkinleştir",
+          "jumuah_3_khutbah_time": "3. Cuma hutbesi başlangıcı (HH:MM)",
+          "jumuah_3_iqamah_time": "3. Cuma ikamet saati (HH:MM)"
+        }
+      },
+      "special_prayers": {
+        "title": "Ramazan ve Bayram Namazları",
+        "description": "Takvim ve otomasyonlar için isteğe bağlı Teravih, Teheccüd/Kıyam ve Bayram vakitleri.",
+        "data": {
+          "taraweeh_time": "Teravih başlangıç saati (HH:MM, isteğe bağlı)",
+          "qiyam_time": "Kıyamü'l-Leyl başlangıç saati (HH:MM, isteğe bağlı)",
+          "eid_fitr_date": "Ramazan Bayramı tarihi (YYYY-AA-GG, 1 Şevval için boş bırakın)",
+          "eid_fitr_takbirat_time": "Ramazan Bayramı Tekbirat (HH:MM, isteğe bağlı)",
+          "eid_fitr_salah_time": "Ramazan Bayramı Namazı (HH:MM, isteğe bağlı)",
+          "eid_adha_date": "Kurban Bayramı tarihi (YYYY-AA-GG, 10 Zilhicce için boş bırakın)",
+          "eid_adha_takbirat_time": "Kurban Bayramı Tekbirat (HH:MM, isteğe bağlı)",
+          "eid_adha_salah_time": "Kurban Bayramı Namazı (HH:MM, isteğe bağlı)"
+        }
+      }
+    },
+    "error": {
+      "invalid_time_format": "24 saatlik HH:MM formatını kullanın (örneğin 13:30).",
+      "invalid_date_format": "YYYY-AA-GG tarih formatını kullanın (örneğin 2027-03-10)."
+    }
+  },
+  "selector": {
+    "asr_method": {
+      "options": {
+        "OneShadowLength": "Standart (Şafii, Maliki, Hanbeli — 1x gölge)",
+        "TwoShadowLength": "Hanefi (2x gölge)"
+      }
+    },
+    "fajr_mode": {
+      "options": {
+        "Standard": "Standart (tek vakit)",
+        "Ihtiyat": "İhtiyat (İmsak ve Sabah Yakîn vaktini ayırır)"
+      }
+    },
+    "profile_type": {
+      "options": {
+        "home": "Ev / Kişisel",
+        "mosque": "Cami (yerel ikamet sensörlerini etkinleştirir)"
+      }
+    },
+    "iqamah_mode": {
+      "options": {
+        "none": "Devre dışı",
+        "offset": "Ezandan sonraki dakika",
+        "fixed": "Sabit yerel saat (HH:MM)",
+        "before_shuruk": "Güneşten önceki dakika"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "fajr": { "name": "Sabah (Fecr)" },
+      "imsak": { "name": "İmsak" },
+      "fajr_certain": { "name": "Sabah (Yakîn)" },
+      "shuruk": { "name": "Güneş" },
+      "duha": { "name": "Duha (Kuşluk)" },
+      "istiwa": { "name": "İstiva (Zeval)" },
+      "dhuhr": { "name": "Öğle" },
+      "asr": { "name": "İkindi" },
+      "asr_two_shadow": { "name": "İkindi (Hanefi 2x Gölge)" },
+      "asr_end": { "name": "İkindi Sonu (Kerahet Başlangıcı)" },
+      "maghrib": { "name": "Akşam" },
+      "ishaa": { "name": "Yatsı" },
+      "end_ishaa": { "name": "Yatsı Sonu" },
+      "first_third_night": { "name": "Gecenin İlk Üçte Biri" },
+      "half_night": { "name": "Gece Yarısı (Şer'i)" },
+      "third_night": { "name": "Gecenin Son Üçte Biri" },
+      "first_third_shuruk": { "name": "Güneşten Önceki Son Üçte Bir" },
+      "fasting_duration": { "name": "Oruç Süresi" },
+      "night_duration": { "name": "Gece Uzunluğu" },
+      "sunshine_duration": { "name": "Gündüz Uzunluğu" },
+      "fajr_iqamah": { "name": "Sabah İkameti" },
+      "dhuhr_iqamah": { "name": "Öğle İkameti" },
+      "asr_iqamah": { "name": "İkindi İkameti" },
+      "maghrib_iqamah": { "name": "Akşam İkameti" },
+      "ishaa_iqamah": { "name": "Yatsı İkameti" },
+      "jumuah_khutbah": { "name": "Cuma Hutbesi" },
+      "jumuah_iqamah": { "name": "Cuma İkameti" },
+      "jumuah_2_khutbah": { "name": "2. Cuma Hutbesi" },
+      "jumuah_2_iqamah": { "name": "2. Cuma İkameti" },
+      "jumuah_3_khutbah": { "name": "3. Cuma Hutbesi" },
+      "jumuah_3_iqamah": { "name": "3. Cuma İkameti" },
+      "taraweeh": { "name": "Teravih" },
+      "qiyam": { "name": "Kıyamü'l-Leyl" },
+      "eid_prayer": { "name": "Sonraki Bayram Namazı" },
+      "active_announcement": { "name": "Aktif Cami Duyurusu" },
+      "khutbah_topic": { "name": "Cuma Hutbesi Konusu" },
+      "mosque_info": { "name": "Cami Rehber Bilgisi" },
+      "next_prayer_time": { "name": "Sonraki Namaz Vakti" },
+      "next_iqamah_time": { "name": "Sonraki İkamet Vakti" },
+      "hijri_date": { "name": "Hicri Tarih" },
+      "qibla_bearing": { "name": "Kıble Açısı" },
+      "qibla_distance": { "name": "Kıble Mesafesi" },
+      "current_prayer": {
+        "name": "Mevcut Vakit",
+        "state": {
+          "fajr": "İmsak / Sabah",
+          "shuruk": "Güneş",
+          "duha": "Duha",
+          "istiwa": "İstiva",
+          "dhuhr": "Öğle",
+          "asr": "İkindi",
+          "maghrib": "Akşam",
+          "ishaa": "Yatsı"
+        }
+      },
+      "next_prayer": {
+        "name": "Sonraki Vakit",
+        "state": {
+          "fajr": "İmsak / Sabah",
+          "shuruk": "Güneş",
+          "dhuhr": "Öğle",
+          "asr": "İkindi",
+          "maghrib": "Akşam",
+          "ishaa": "Yatsı",
+          "jumuah": "Cuma"
+        }
+      }
+    },
+    "binary_sensor": {
+      "prohibited_prayer_time": { "name": "Kerahet Vakti" },
+      "fasting_active": { "name": "Oruç Vakti Aktif" },
+      "ramadan_active": { "name": "Ramazan Aktif" },
+      "congregation_window": { "name": "Cemaat Penceresi" },
+      "combine_ishaa": { "name": "Akşam ve Yatsı Cem Tavsiye Edilir" },
+      "urgent_announcement": { "name": "Acil Cami Duyurusu" }
+    },
+    "calendar": {
+      "prayer_calendar": { "name": "Namaz Vakitleri Takvimi" }
+    },
+    "image": {
+      "mosque_logo": { "name": "Cami Logosu" }
+    },
+    "event": {
+      "prayer_event": {
+        "name": "Namaz Olayı",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "pre_adhan": "Ezan Öncesi Hatırlatma",
+              "adhan": "Ezan",
+              "pre_iqamah": "İkamet Öncesi Hatırlatma",
+              "pre_iqamah_countdown": "İkamet Öncesi Geri Sayım Zili",
+              "iqamah": "İkamet",
+              "imsak": "İmsak",
+              "suhur_warning": "Sahur Uyarısı",
+              "iftar": "İftar (Akşam)",
+              "jumuah_khutbah": "Cuma Hutbesi",
+              "jumuah_iqamah": "Cuma İkameti",
+              "third_night_start": "Gecenin Son Üçte Biri",
+              "taraweeh": "Teravih Başlangıcı",
+              "qiyam": "Kıyamü'l-Leyl Başlangıcı",
+              "eid_takbirat": "Bayram Tekbirleri",
+              "eid_salah": "Bayram Namazı",
+              "mosque_announcement": "Cami Duyurusu"
+            }
+          }
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_subtype": {
+      "any": "Herhangi bir vakit",
+      "fajr": "Sabah",
+      "dhuhr": "Öğle",
+      "asr": "İkindi",
+      "maghrib": "Akşam",
+      "ishaa": "Yatsı",
+      "jumuah": "Cuma",
+      "taraweeh": "Teravih",
+      "qiyam": "Kıyamü'l-Leyl",
+      "eid": "Bayram",
+      "announcement": "Cami duyurusu"
+    },
+    "trigger_type": {
+      "pre_adhan": "Ezan öncesi hatırlatma ({subtype})",
+      "adhan": "Ezan ({subtype})",
+      "pre_iqamah": "İkamet öncesi hatırlatma ({subtype})",
+      "pre_iqamah_countdown": "İkamet öncesi geri sayım zili ({subtype})",
+      "iqamah": "İkamet ({subtype})",
+      "imsak": "İmsak başlangıcı ({subtype})",
+      "suhur_warning": "Sahur bitiş uyarısı ({subtype})",
+      "iftar": "İftar / Gün batımı ({subtype})",
+      "jumuah_khutbah": "Cuma Hutbesi ({subtype})",
+      "jumuah_iqamah": "Cuma İkameti ({subtype})",
+      "third_night_start": "Gecenin son üçte biri ({subtype})",
+      "taraweeh": "Teravih başlangıcı ({subtype})",
+      "qiyam": "Kıyamü'l-Leyl başlangıcı ({subtype})",
+      "eid_takbirat": "Bayram tekbirleri ({subtype})",
+      "eid_salah": "Bayram namazı ({subtype})",
+      "mosque_announcement": "Yeni cami duyurusu ({subtype})"
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "Waqti yapılandırma kaydı '{entry_id}' yüklü değil veya bulunamadı."
+    },
+    "no_loaded_entries": {
+      "message": "Yüklü Waqti vakit takvimi kaydı bulunamadı."
+    },
+    "refresh_cooldown": {
+      "message": "Yeni bir manuel yenileme istemeden önce lütfen {seconds} sn bekleyin."
+    },
+    "refresh_failed": {
+      "message": "'{title}' için namaz vakitleri yenilenemedi."
+    },
+    "mosque_not_found": {
+      "message": "Eşitlenen Waqti camisi '{mosque}' bulunamadı veya artık yayında değil."
+    }
+  },
+  "issues": {
+    "mosque_not_found": {
+      "title": "Eşitlenen cami bulunamadı: {title}",
+      "description": "Eşitlenen '{mosque}' camisi mosques.waqti.app üzerinden 404 döndürdü (kaldırılmış veya gizlenmiş). Etkin bir cami seçmek için Ayarlar -> Cihazlar ve Hizmetler -> Waqti -> Yeniden Yapılandır yolunu izleyin."
+    },
+    "polar_invalid_times": {
+      "title": "Yüksek enlem vakit hesaplama uyarısı: {title}",
+      "description": "'{title}' için bir veya daha fazla vakit, yedek kural olmadan aşırı enlem nedeniyle 'Invalid' durumuna düştü. Seçenekler -> Hesaplama Yöntemi üzerinden yüksek enlem yedeği seçin."
+    }
+  },
+  "services": {
+    "refresh_schedule": {
+      "name": "Vakit takvimini yenile",
+      "description": "Cami profilini, ikamet kurallarını, duyuruları ve aylık vakitleri hemen eşitleyin (30 sn bekleme süresiyle).",
+      "fields": {
+        "entry_id": {
+          "name": "Waqti yapılandırma kaydı",
+          "description": "İsteğe bağlı belirli Waqti kaydı; boş bırakılırsa yüklü tüm kayıtları yeniler."
+        }
+      }
+    }
+  }
+}

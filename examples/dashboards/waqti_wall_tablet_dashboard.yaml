@@ -1,0 +1,121 @@
+# Waqti Masjid Kiosk & Wall-Tablet Lovelace Dashboard View
+#
+# Quick setup in Home Assistant:
+# 1. Replace `masjid_as_salam_berlin` below with your Waqti device slug
+#    (for example `home_berlin` or `al_salam_mosque`).
+# 2. Go to Settings -> Dashboards -> + Add Dashboard (or open a view -> Edit -> Raw configuration editor)
+#    and paste this view under `views:`.
+# 3. For a full-screen mosque lobby tablet, remove unused cards (e.g. Mosque Logo if using Manual mode).
+
+title: Waqti Prayer Times
+path: waqti
+icon: mdi:mosque
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    cards:
+      - type: heading
+        heading: Masjid & Schedule Overview
+        icon: mdi:mosque
+
+      - type: conditional
+        conditions:
+          - condition: entity
+            entity: image.masjid_as_salam_berlin_mosque_logo
+            state_not: unavailable
+        card:
+          type: picture-entity
+          entity: image.masjid_as_salam_berlin_mosque_logo
+          show_state: false
+          show_name: false
+
+      - type: markdown
+        title: Hijri & Window Status
+        content: >-
+          ### {{ states('sensor.masjid_as_salam_berlin_hijri_date') }}
+
+          * **Current Window:** {{ state_translated('sensor.masjid_as_salam_berlin_current_prayer_window') }}
+          * **Next Prayer:** {{ state_translated('sensor.masjid_as_salam_berlin_next_prayer') }} at **{{ as_timestamp(states('sensor.masjid_as_salam_berlin_next_prayer_time')) | timestamp_custom('%H:%M') if states('sensor.masjid_as_salam_berlin_next_prayer_time') not in ['unknown', 'unavailable'] else '—' }}**
+          * **Next Iqamah:** {{ as_timestamp(states('sensor.masjid_as_salam_berlin_next_iqamah_time')) | timestamp_custom('%H:%M') if states('sensor.masjid_as_salam_berlin_next_iqamah_time') not in ['unknown', 'unavailable'] else '—' }}
+          * **Qibla:** {{ states('sensor.masjid_as_salam_berlin_qibla_bearing') }}° ({{ states('sensor.masjid_as_salam_berlin_qibla_distance') }} km)
+
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.masjid_as_salam_berlin_urgent_mosque_announcement
+            state: "on"
+        card:
+          type: markdown
+          title: Urgent Announcement
+          content: >-
+            > **{{ state_attr('binary_sensor.masjid_as_salam_berlin_urgent_mosque_announcement', 'title') }}**
+
+            {{ state_attr('binary_sensor.masjid_as_salam_berlin_urgent_mosque_announcement', 'body') }}
+
+      - type: conditional
+        conditions:
+          - condition: entity
+            entity: sensor.masjid_as_salam_berlin_active_mosque_announcement
+            state_not: unknown
+        card:
+          type: markdown
+          title: Mosque Bulletin
+          content: >-
+            **{{ states('sensor.masjid_as_salam_berlin_active_mosque_announcement') }}**
+
+            {{ state_attr('sensor.masjid_as_salam_berlin_active_mosque_announcement', 'body') }}
+
+  - type: grid
+    cards:
+      - type: heading
+        heading: Daily Adhan & Iqamah Timetable
+        icon: mdi:clock-outline
+
+      - type: entities
+        title: Today's Prayers & Iqamah
+        entities:
+          - entity: sensor.masjid_as_salam_berlin_imsak
+          - entity: sensor.masjid_as_salam_berlin_fajr
+          - entity: sensor.masjid_as_salam_berlin_fajr_iqamah
+          - entity: sensor.masjid_as_salam_berlin_shuruk_sunrise
+          - entity: sensor.masjid_as_salam_berlin_dhuhr
+          - entity: sensor.masjid_as_salam_berlin_dhuhr_iqamah
+          - entity: sensor.masjid_as_salam_berlin_asr
+          - entity: sensor.masjid_as_salam_berlin_asr_iqamah
+          - entity: sensor.masjid_as_salam_berlin_maghrib
+          - entity: sensor.masjid_as_salam_berlin_maghrib_iqamah
+          - entity: sensor.masjid_as_salam_berlin_ishaa
+          - entity: sensor.masjid_as_salam_berlin_ishaa_iqamah
+
+      - type: entities
+        title: Jumu'ah, Ramadan & Night
+        entities:
+          - entity: sensor.masjid_as_salam_berlin_jumu_ah_khutbah
+          - entity: sensor.masjid_as_salam_berlin_jumu_ah_iqamah
+          - entity: sensor.masjid_as_salam_berlin_friday_khutbah_topic
+          - entity: sensor.masjid_as_salam_berlin_half_night
+          - entity: sensor.masjid_as_salam_berlin_last_third_of_night
+          - entity: sensor.masjid_as_salam_berlin_fasting_duration
+
+  - type: grid
+    cards:
+      - type: heading
+        heading: Fiqh Status & Prayer Calendar
+        icon: mdi:calendar-month
+
+      - type: tile
+        entity: binary_sensor.masjid_as_salam_berlin_congregation_window
+      - type: tile
+        entity: binary_sensor.masjid_as_salam_berlin_prohibited_prayer_time_karahah
+      - type: tile
+        entity: binary_sensor.masjid_as_salam_berlin_fasting_active
+      - type: tile
+        entity: binary_sensor.masjid_as_salam_berlin_ramadan_active
+      - type: tile
+        entity: binary_sensor.masjid_as_salam_berlin_combine_maghrib_ishaa_recommended
+
+      - type: calendar
+        initial_view: listWeek
+        entities:
+          - calendar.masjid_as_salam_berlin_prayer_schedule

@@ -1,0 +1,254 @@
+blueprint:
+  name: "Waqti: Wudu Hot-Water Pump & Running-Tap Safety Check"
+  author: Waqti
+  description: >-
+    Saves electricity and water by warming the wudu hot-water pipes only shortly
+    before worshippers arrive, turning the pump off once congregation starts,
+    and checking for any accidentally left-open tap or water leak afterward.
+
+    **How it works step by step:**
+    - **Before prayer (at your chosen moment):** Opens any motorized water valves and turns ON your hot-water circulation pump/heater so taps are warm when people arrive for wudu.
+    - **When congregation starts (Iqamah):** Automatically turns the hot-water pump OFF.
+    - **After prayer finishes:** Waits your chosen delay (default 30 min), checks flow/leak sensors for a running tap, texts the caretaker if water is still flowing, and optionally shuts the main water valve overnight after Ishaa.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/mosque_wudu_water_manager.yaml
+  input:
+    schedule_and_pump_section:
+      name: "1. Mosque Schedule & Hot-Water Pump"
+      icon: mdi:water-boiler
+      description: Connect your Waqti mosque schedule, circulation pump/heater switches, and when warming begins.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your mosque's Waqti "Prayer Event" from the dropdown list.
+            Only schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        recirculation_pump_switches:
+          name: Wudu Hot-Water Pump or Boiler Switches
+          description: >-
+            Smart plugs, relays, or helper switches that run your wudu
+            hot-water circulation pump or water-heater boost.
+          selector:
+            entity:
+              domain:
+                - switch
+                - input_boolean
+              multiple: true
+        pump_start_event:
+          name: When Should the Hot-Water Pump Turn On?
+          description: >-
+            Choose how early water starts circulating before daily prayers
+            (Friday Jumu'ah starts at the sermon, Ramadan Taraweeh and Eid
+            start at their scheduled times). Adjust Pre-Adhan lead minutes
+            under Settings -> Devices & Services -> Waqti -> Configure ->
+            Automation lead & silence times.
+          default: pre_adhan
+          selector:
+            select:
+              mode: list
+              options:
+                - value: pre_adhan
+                  label: "Before Call to Prayer — at Waqti Pre-Adhan reminder (recommended so water is already warm)"
+                - value: adhan
+                  label: "At Exact Call to Prayer (Adhan) Time"
+
+    tap_guard_section:
+      name: "2. Left-Open Tap & Water Leak Check (Optional)"
+      icon: mdi:water-alert
+      description: Optionally watch flow meters or floor leak sensors after prayer and alert a caretaker if water is still running.
+      collapsed: false
+      input:
+        flow_or_leak_sensors:
+          name: Water Flow Meters or Leak Sensors (optional)
+          description: >-
+            Optional leak sensors or water flow sensors in the wudu area. If
+            any selected sensor is still wet/ON or reads above 0 L/min after
+            the check delay below, the caretaker gets an alert.
+          default: []
+          selector:
+            entity:
+              domain:
+                - binary_sensor
+                - sensor
+              multiple: true
+        post_iqamah_check_minutes:
+          name: Wait Time After Iqamah Before Checking Taps (minutes)
+          description: >-
+            How many minutes after congregation starts (Iqamah) to wait for
+            stragglers to finish wudu before checking if a tap was left open.
+          default: 30
+          selector:
+            number:
+              min: 10
+              max: 90
+              step: 5
+              unit_of_measurement: min
+        notify_service:
+          name: Caretaker Phone Notification Service (optional)
+          description: >-
+            Optional: To receive alerts on your phone when a tap is left open,
+            install the Home Assistant Companion app and type
+            notify.mobile_app_<your_phone_name> (you can find your exact phone
+            name under Developer Tools -> Actions by searching notify.mobile_app).
+            Leave empty if you do not want phone alerts.
+          default: ""
+          selector:
+            text: {}
+
+    night_valve_section:
+      name: "3. Overnight Main Water Valve Shutoff (Optional)"
+      icon: mdi:valve-closed
+      description: >-
+        Optional safety shutoff that opens main wudu valves before prayer and
+        closes them after Ishaa to protect against overnight pipe leaks.
+      collapsed: true
+      input:
+        water_shutoff_valves:
+          name: Motorized Water Shutoff Valves or Solenoids (optional)
+          description: >-
+            Optional motorized valves or solenoid switches feeding the wudu
+            faucets (automatically opened when the pump starts).
+          default: []
+          selector:
+            entity:
+              domain:
+                - valve
+                - switch
+              multiple: true
+        close_valve_after_ishaa:
+          name: Automatically Close Water Valve Overnight After Ishaa
+          description: >-
+            When ON, closes your Motorized Water Shutoff Valves once the
+            post-Ishaa tap check finishes, then reopens them automatically
+            before Fajr the next morning.
+          default: false
+          selector:
+            boolean: {}
+
+mode: restart
+
+variables:
+  var_pumps: !input recirculation_pump_switches
+  var_pump_start_event: !input pump_start_event
+  var_valves: !input water_shutoff_valves
+  var_close_ishaa: !input close_valve_after_ishaa
+  var_flow_sensors: !input flow_or_leak_sensors
+  var_check_min: !input post_iqamah_check_minutes
+  var_notify_service: !input notify_service
+
+trigger:
+  - platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.get('event_type') in [
+        var_pump_start_event,
+        'iqamah',
+        'jumuah_khutbah',
+        'jumuah_iqamah',
+        'taraweeh',
+        'eid_takbirat'
+      ] }}
+
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state.attributes.get('event_type') in [
+                var_pump_start_event,
+                'jumuah_khutbah',
+                'taraweeh',
+                'eid_takbirat'
+              ] }}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_valves | length > 0 }}"
+            then:
+              - repeat:
+                  for_each: "{{ var_valves }}"
+                  sequence:
+                    - if:
+                        - condition: template
+                          value_template: "{{ repeat.item.startswith('valve.') }}"
+                      then:
+                        - action: valve.open_valve
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                      else:
+                        - action: homeassistant.turn_on
+                          target:
+                            entity_id: "{{ repeat.item }}"
+          - action: homeassistant.turn_on
+            target:
+              entity_id: "{{ var_pumps }}"
+      - conditions:
+          - condition: template
+            value_template: >-
+              {% set evt = trigger.to_state.attributes.get('event_type') %}
+              {% set shift = trigger.to_state.attributes.get('shift', 1) | int(1) %}
+              {% set total_shifts = trigger.to_state.attributes.get('total_shifts', 1) | int(1) %}
+              {{ evt == 'iqamah' or (evt == 'jumuah_iqamah' and shift >= total_shifts) }}
+        sequence:
+          - action: homeassistant.turn_off
+            target:
+              entity_id: "{{ var_pumps }}"
+          - delay:
+              minutes: "{{ var_check_min | int(30) }}"
+          - if:
+              - condition: template
+                value_template: "{{ var_flow_sensors | length > 0 }}"
+            then:
+              - variables:
+                  active_water: >-
+                    {% set ns = namespace(items=[]) %}
+                    {% for s in expand(var_flow_sensors) %}
+                      {% if s.state == 'on' or (s.state | float(0) > 0) %}
+                        {% set ns.items = ns.items + [s.name ~ ' (' ~ s.state ~ ')'] %}
+                      {% endif %}
+                    {% endfor %}
+                    {{ ns.items }}
+              - if:
+                  - condition: template
+                    value_template: "{{ active_water | length > 0 and var_notify_service | default('') | length > 0 }}"
+                then:
+                  - action: "{{ var_notify_service }}"
+                    data:
+                      title: "Wudu Water Alert"
+                      message: >-
+                        Water flow or leak sensor still active {{ var_check_min }} min after
+                        Iqamah: {{ active_water | join(', ') }}.
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ var_close_ishaa and trigger.to_state.attributes.get('prayer') == 'ishaa' and var_valves | length > 0 }}
+            then:
+              - repeat:
+                  for_each: "{{ var_valves }}"
+                  sequence:
+                    - if:
+                        - condition: template
+                          value_template: "{{ repeat.item.startswith('valve.') }}"
+                      then:
+                        - action: valve.close_valve
+                          target:
+                            entity_id: "{{ repeat.item }}"
+                      else:
+                        - action: homeassistant.turn_off
+                          target:
+                            entity_id: "{{ repeat.item }}"

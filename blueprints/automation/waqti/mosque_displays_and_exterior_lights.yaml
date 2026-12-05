@@ -1,0 +1,232 @@
+blueprint:
+  name: "Waqti: Lobby Prayer-Time TVs & Outdoor Mosque Lights"
+  author: Waqti
+  description: >-
+    Automatically wakes up hallway Masjid TV displays, controls outdoor sign,
+    entrance, and minaret lights, and switches everything off overnight — while
+    automatically staying awake longer for Ramadan Taraweeh nights.
+
+    **How it works step by step:**
+    - **Before Fajr (Pre-Adhan reminder):** Wakes lobby TVs and turns ON outdoor sign/entrance lights (default 10 min early, adjustable in Settings -> Devices & Services -> Waqti -> Configure -> Automation lead & silence times). 30 minutes after Fajr Iqamah, outdoor lights turn OFF (and TVs can optionally sleep until Dhuhr).
+    - **Before Dhuhr & Friday Jumu'ah:** Ensures lobby TVs are awake for daytime visitors.
+    - **Before Maghrib Sunset & on Eid Morning:** Turns ON outdoor sign/minaret lights (plus any optional festive Ramadan/Eid lighting scene).
+    - **At Night (After Ishaa / Taraweeh):** Waits your chosen delay after Ishaa Iqamah (or adds an extra 60 minutes during Ramadan after Taraweeh), then turns TVs and outdoor lights OFF cleanly.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/mosque_displays_and_exterior_lights.yaml
+  input:
+    schedule_and_tvs_section:
+      name: "1. Mosque Schedule & Lobby TV Screens"
+      icon: mdi:television-guide
+      description: Connect your Waqti schedule and the smart plugs or TVs showing your lobby prayer timetable.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your mosque's Waqti "Prayer Event" from the dropdown list.
+            Only schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        masjid_tv_entities:
+          name: Lobby Prayer-Time TVs or Smart Plugs
+          description: >-
+            Smart TVs (media players) or smart outlet plugs powering your lobby
+            Masjid TV displays.
+          selector:
+            entity:
+              domain:
+                - media_player
+                - switch
+              multiple: true
+        sleep_tvs_morning_gap:
+          name: Sleep Lobby TVs Between Morning Fajr & Midday Dhuhr
+          description: >-
+            Turn ON if the mosque is empty between Fajr and Dhuhr: puts lobby
+            TVs to sleep 30 minutes after Fajr congregation and wakes them again
+            before Dhuhr. Leave OFF to keep TVs on all day.
+          default: false
+          selector:
+            boolean: {}
+        post_ishaa_tv_off_minutes:
+          name: Sleep Delay After Ishaa / Taraweeh (minutes)
+          description: >-
+            Minutes after Ishaa congregation starts (Iqamah) before turning OFF
+            lobby TVs and outdoor lights overnight (during Ramadan, an extra 60
+            minutes is automatically added after Taraweeh).
+          default: 45
+          selector:
+            number:
+              min: 15
+              max: 180
+              step: 5
+              unit_of_measurement: min
+
+    outdoor_lights_section:
+      name: "2. Outdoor Sign, Entrance & Minaret Lights (Optional)"
+      icon: mdi:outdoor-lamp
+      description: Automatically illuminate entrance signs and dome/minaret lights before Fajr, Maghrib, and Eid.
+      collapsed: false
+      input:
+        exterior_sign_lights:
+          name: Outdoor Sign, Entrance & Minaret Lights (optional)
+          description: >-
+            Lights or switches turned ON before Fajr (off 30 min after Fajr
+            Iqamah), before Maghrib sunset (off after Ishaa/Taraweeh), and on
+            Eid morning.
+          default: []
+          selector:
+            entity:
+              domain:
+                - light
+                - switch
+              multiple: true
+
+    ramadan_eid_section:
+      name: "3. Ramadan Night Extension & Festive Eid Lights (Optional)"
+      icon: mdi:star-crescent
+      description: Keep TVs and exterior lights on through Taraweeh during Ramadan and trigger festive scenes.
+      collapsed: true
+      input:
+        ramadan_binary_sensor:
+          name: Waqti Ramadan Active Sensor (optional)
+          description: >-
+            Pick your Waqti "Ramadan Active" indicator so the automation knows
+            automatically when it is Ramadan (extends evening shutoff until after
+            Taraweeh and runs festive Maghrib lighting).
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: binary_sensor
+        festive_ramadan_eid_scene:
+          name: Ramadan & Eid Decorative Light Scene (optional)
+          description: >-
+            Optional Home Assistant light scene (for example green/gold facade
+            or courtyard lights) activated at Maghrib during Ramadan and on Eid
+            morning.
+          default: ""
+          selector:
+            entity:
+              domain: scene
+
+mode: parallel
+max: 5
+
+variables:
+  var_tvs: !input masjid_tv_entities
+  var_sleep_morning: !input sleep_tvs_morning_gap
+  var_off_delay: !input post_ishaa_tv_off_minutes
+  var_ext_lights: !input exterior_sign_lights
+  var_festive_scene: !input festive_ramadan_eid_scene
+  var_ramadan_bs: !input ramadan_binary_sensor
+
+trigger:
+  - platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.get('event_type') in [
+        'pre_adhan',
+        'iqamah',
+        'jumuah_iqamah',
+        'taraweeh',
+        'eid_takbirat'
+      ] }}
+
+action:
+  - variables:
+      evt: "{{ trigger.to_state.attributes.get('event_type') }}"
+      prayer: "{{ trigger.to_state.attributes.get('prayer') }}"
+      is_ramadan: "{{ var_ramadan_bs | default('') | length > 0 and is_state(var_ramadan_bs, 'on') }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ (evt == 'pre_adhan' and prayer in ['fajr', 'dhuhr', 'maghrib', 'jumuah']) or evt == 'eid_takbirat' }}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ prayer in ['fajr', 'dhuhr', 'jumuah'] or evt == 'eid_takbirat' }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ var_tvs }}"
+          - if:
+              - condition: template
+                value_template: "{{ (prayer in ['fajr', 'maghrib'] or evt == 'eid_takbirat') and var_ext_lights | length > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ var_ext_lights }}"
+          - if:
+              - condition: template
+                value_template: >-
+                  {{ var_festive_scene | default('') | length > 0 and ((prayer == 'maghrib' and is_ramadan) or evt == 'eid_takbirat') }}
+            then:
+              - action: scene.turn_on
+                target:
+                  entity_id: "{{ var_festive_scene }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ evt == 'iqamah' and prayer == 'fajr' }}"
+        sequence:
+          - delay:
+              minutes: 30
+          - if:
+              - condition: template
+                value_template: "{{ var_ext_lights | length > 0 }}"
+            then:
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: "{{ var_ext_lights }}"
+          - if:
+              - condition: template
+                value_template: "{{ var_sleep_morning }}"
+            then:
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: "{{ var_tvs }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ evt == 'iqamah' and prayer == 'ishaa' and not is_ramadan }}"
+        sequence:
+          - delay:
+              minutes: "{{ var_off_delay | int(45) }}"
+          - action: homeassistant.turn_off
+            target:
+              entity_id: "{{ var_tvs }}"
+          - if:
+              - condition: template
+                value_template: "{{ var_ext_lights | length > 0 }}"
+            then:
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: "{{ var_ext_lights }}"
+      - conditions:
+          - condition: template
+            value_template: "{{ evt == 'taraweeh' }}"
+        sequence:
+          - delay:
+              minutes: "{{ (var_off_delay | int(45)) + 60 }}"
+          - action: homeassistant.turn_off
+            target:
+              entity_id: "{{ var_tvs }}"
+          - if:
+              - condition: template
+                value_template: "{{ var_ext_lights | length > 0 }}"
+            then:
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: "{{ var_ext_lights }}"

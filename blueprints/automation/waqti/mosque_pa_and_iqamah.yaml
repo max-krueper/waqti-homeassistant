@@ -1,0 +1,207 @@
+blueprint:
+  name: "Waqti: Mosque Sound System (PA) & 'Silence Phones' Sign"
+  author: Waqti
+  description: >-
+    Automatically powers the mosque sound system (PA amplifier) on before
+    prayer, lights up any optional "Silence Your Phones" display before
+    congregation lines up, and shuts everything off after prayer finishes.
+
+    **How it works step by step:**
+    - **Before Call to Prayer (or at your chosen moment):** Switches ON the amplifier smart plug/relay so speakers warm up cleanly (on Fridays it can also turn on right before the Jumu'ah sermon starts).
+    - **Before Congregation Stands (Pre-Iqamah):** Turns ON any optional "Silence Your Phones" sign or hall indicator (and adjusts Pre-Adhan / Pre-Iqamah lead minutes anytime under Settings -> Devices & Services -> Waqti -> Configure -> Automation lead & silence times).
+    - **After Congregation Starts (Iqamah):** Waits your chosen shutoff delay (default 20 min) so prayer and announcements finish, then switches OFF the amplifier and sign — unless your Lecture/Taraweeh Override Switch is ON.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/mosque_pa_and_iqamah.yaml
+  input:
+    schedule_and_pa_section:
+      name: "1. Mosque Schedule & Sound System Switch"
+      icon: mdi:bullhorn
+      description: >-
+        Connect your Waqti mosque schedule and the smart plug or relay that
+        controls your mosque sound system amplifier.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your mosque's Waqti "Prayer Event" from the dropdown list.
+            Only schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        pa_amplifier_switch:
+          name: Sound System Amplifier Smart Plug / Relay
+          description: >-
+            Pick the smart switch, relay, or helper boolean that turns your
+            mosque PA amplifier ON and OFF.
+          selector:
+            entity:
+              domain:
+                - switch
+                - input_boolean
+
+    timing_section:
+      name: "2. When Sound System Turns On & Off"
+      icon: mdi:timer-outline
+      description: >-
+        Choose exactly when the amplifier powers ON before prayer and how many
+        minutes it stays ON after congregation starts.
+      collapsed: false
+      input:
+        pa_power_on_moment:
+          name: When Should the Amplifier Turn On for Daily Prayers?
+          description: >-
+            Choose the exact moment the amplifier turns ON before daily prayers.
+            Pre-Adhan (default 10 min early) and Pre-Iqamah (default 5 min early)
+            can be adjusted under Settings -> Devices & Services -> Waqti ->
+            Configure -> Automation lead & silence times.
+          default: pre_adhan
+          selector:
+            select:
+              mode: list
+              options:
+                - value: pre_adhan
+                  label: "Before Call to Prayer — at Waqti Pre-Adhan reminder (recommended so amplifier warms up first)"
+                - value: adhan
+                  label: "At Exact Call to Prayer (Adhan) Time"
+                - value: pre_iqamah
+                  label: "Only Before Congregation (Pre-Iqamah reminder — if Adhan is not amplified)"
+        enable_jumuah_early_stage:
+          name: Turn On Sound System Before Friday Jumu'ah Sermon
+          description: >-
+            When ON, powers up the sound system automatically when the Friday
+            Khutbah / sermon period starts and turns it off after the Friday
+            congregation (Iqamah) finishes.
+          default: true
+          selector:
+            boolean: {}
+        post_iqamah_off_delay_minutes:
+          name: How Long After Iqamah to Turn Off Amplifier (minutes)
+          description: >-
+            Minutes to keep the amplifier ON after congregation starts (Iqamah)
+            so the prayer and post-prayer announcements finish comfortably before
+            powering down (default 20 minutes).
+          default: 20
+          selector:
+            number:
+              min: 5
+              max: 90
+              step: 1
+              unit_of_measurement: min
+
+    signage_and_override_section:
+      name: "3. 'Silence Phones' Sign & Lecture Override (Optional)"
+      icon: mdi:cellphone-off
+      description: >-
+        Optional hall reminders before worshippers line up, plus a manual switch
+        to keep the sound system ON for special talks or Taraweeh.
+      collapsed: true
+      input:
+        silence_phones_indicator:
+          name: "'Silence Your Phones' Sign or Hall Light (optional)"
+          description: >-
+            Optional sign switch, hallway light, or helper turned ON at the
+            Pre-Iqamah reminder right before worshippers stand for prayer, and
+            turned OFF automatically afterward.
+          default: []
+          selector:
+            entity:
+              domain:
+                - switch
+                - light
+                - input_boolean
+              multiple: true
+        manual_override_entity:
+          name: Keep-Sound-On Override Switch for Lectures / Taraweeh (optional)
+          description: >-
+            Optional switch you can flip ON during special talks, Quran classes,
+            or Taraweeh nights so the automation will NOT switch the amplifier
+            OFF after Iqamah.
+          default: ""
+          selector:
+            entity:
+              domain:
+                - input_boolean
+                - switch
+
+mode: restart
+
+variables:
+  var_pa_switch: !input pa_amplifier_switch
+  var_signage: !input silence_phones_indicator
+  var_power_on_moment: !input pa_power_on_moment
+  var_enable_jumuah: !input enable_jumuah_early_stage
+  var_off_delay: !input post_iqamah_off_delay_minutes
+  var_override: !input manual_override_entity
+
+trigger:
+  - platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+condition:
+  - condition: template
+    value_template: >-
+      {% set evt = trigger.to_state.attributes.get('event_type') %}
+      {{
+        (evt == 'pre_adhan' and var_power_on_moment == 'pre_adhan')
+        or (evt == 'adhan' and var_power_on_moment in ['pre_adhan', 'adhan'])
+        or evt in ['pre_iqamah', 'iqamah']
+        or (evt in ['jumuah_khutbah', 'jumuah_iqamah'] and var_enable_jumuah)
+      }}
+
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state.attributes.get('event_type') in ['pre_adhan', 'adhan', 'jumuah_khutbah'] }}
+        sequence:
+          - action: homeassistant.turn_on
+            target:
+              entity_id: !input pa_amplifier_switch
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.to_state.attributes.get('event_type') == 'pre_iqamah' }}"
+        sequence:
+          - action: homeassistant.turn_on
+            target:
+              entity_id: !input pa_amplifier_switch
+          - if:
+              - condition: template
+                value_template: "{{ var_signage | length > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: !input silence_phones_indicator
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state.attributes.get('event_type') in ['iqamah', 'jumuah_iqamah'] }}
+        sequence:
+          - action: homeassistant.turn_on
+            target:
+              entity_id: !input pa_amplifier_switch
+          - delay:
+              minutes: !input post_iqamah_off_delay_minutes
+          - if:
+              - condition: template
+                value_template: "{{ var_override | default('') | length == 0 or not is_state(var_override, 'on') }}"
+            then:
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: !input pa_amplifier_switch
+              - if:
+                  - condition: template
+                    value_template: "{{ var_signage | length > 0 }}"
+                then:
+                  - action: homeassistant.turn_off
+                    target:
+                      entity_id: !input silence_phones_indicator

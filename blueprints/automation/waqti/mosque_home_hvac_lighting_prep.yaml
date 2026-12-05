@@ -1,0 +1,276 @@
+blueprint:
+  name: "Waqti: Pre-Prayer Room Heating, Cooling & Welcome Lights"
+  author: Waqti
+  description: >-
+    Automatically warms or cools your prayer hall (or home prayer room) and
+    turns on entrance/wudu lights before prayer, then returns thermostats to an
+    energy-saving resting temperature afterward so no energy is wasted.
+
+    **How it works step by step:**
+    - **Before selected prayers:** At your chosen lead time (Waqti Pre-Adhan reminder, Suhur warning, or a custom number of minutes before Fajr for slow floor heating), thermostats switch to Comfort Temperature and welcome lights turn ON.
+    - **During prayer:** The room stays warm/cool and lit for the duration you set below.
+    - **Afterward:** Thermostats drop back to your Energy-Saving Temperature and welcome lights turn OFF automatically.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/mosque_home_hvac_lighting_prep.yaml
+  input:
+    schedule_and_devices_section:
+      name: "1. Your Schedule, Thermostats & Lights"
+      icon: mdi:thermostat
+      description: Pick your Waqti schedule and the thermostats and welcome lights to control.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque or Home Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your Waqti "Prayer Event" from the dropdown list. Only
+            schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        climate_entities:
+          name: Thermostats / Heating & Cooling Zones (optional)
+          description: >-
+            Smart thermostats or AC controllers to warm/cool before prayer and
+            set back afterward. Leave empty if you only want to control lights.
+          default: []
+          selector:
+            entity:
+              domain: climate
+              multiple: true
+        prep_lights:
+          name: Wudu, Hallway or Entrance Lights (optional)
+          description: >-
+            Lights or smart switches turned ON before prayer and OFF afterward.
+            Leave empty if you only want to control heating/cooling.
+          default: []
+          selector:
+            entity:
+              domain:
+                - light
+                - switch
+              multiple: true
+
+    temperatures_section:
+      name: "2. Comfort vs. Energy-Saving Temperatures"
+      icon: mdi:home-thermometer-outline
+      description: >-
+        Set how warm/cool the room should be during prayer and the resting
+        temperature between prayers to save heating/cooling costs.
+      collapsed: false
+      input:
+        comfort_temperature:
+          name: Comfort Temperature During Prayer
+          description: >-
+            Target room temperature when worshippers arrive (for example 21 °C).
+          default: 21.0
+          selector:
+            number:
+              min: 15.0
+              max: 28.0
+              step: 0.5
+              unit_of_measurement: "°C"
+        eco_temperature:
+          name: Energy-Saving Resting Temperature Between Prayers
+          description: >-
+            Lower heating (or higher cooling) temperature set automatically once
+            worshippers leave (for example 17.5 °C).
+          default: 17.5
+          selector:
+            number:
+              min: 10.0
+              max: 24.0
+              step: 0.5
+              unit_of_measurement: "°C"
+        setback_delay_minutes:
+          name: Total Comfort & Light Duration (minutes from start)
+          description: >-
+            Total minutes to keep Comfort Temperature and lights ON measured from
+            when preparation starts — for example, if heating starts 30 minutes
+            before prayer and prayer lasts 20 minutes, set 50 to 60 minutes.
+          default: 40
+          selector:
+            number:
+              min: 10
+              max: 180
+              step: 5
+              unit_of_measurement: min
+
+    prayers_and_lead_section:
+      name: "3. Which Prayers & How Early to Start"
+      icon: mdi:clock-start
+      description: >-
+        Pick which prayers need preparation and how early heating/lights should
+        start (especially helpful if underfloor heating needs extra warm-up time
+        before dawn Fajr).
+      collapsed: false
+      input:
+        prep_at_fajr:
+          name: Prepare Before Dawn Prayer (Fajr)
+          description: Warm up the room and turn on lights before Fajr.
+          default: true
+          selector:
+            boolean: {}
+        prep_at_daily_prayers:
+          name: Prepare Before Dhuhr, Asr, Maghrib & Ishaa
+          description: >-
+            Turn ON if the mosque/room cools down between daytime prayers and
+            needs pre-heating before every daily congregation.
+          default: false
+          selector:
+            boolean: {}
+        prep_at_jumuah:
+          name: Prepare Before Friday Prayer (Jumu'ah)
+          description: >-
+            Pre-heat/cool and light the hall before Friday Jumu'ah arrives.
+          default: true
+          selector:
+            boolean: {}
+        prep_start_mode:
+          name: How Early Should Preparation Start?
+          description: >-
+            Choose when heating/lights turn ON. You can adjust Waqti's
+            Pre-Adhan (default 10 min) and Suhur Warning (default 30 min) under
+            Settings -> Devices & Services -> Waqti -> Configure -> Automation
+            lead & silence times, or pick a custom warm-up time before Fajr.
+          default: pre_adhan
+          selector:
+            select:
+              mode: list
+              options:
+                - value: pre_adhan
+                  label: "At Waqti Pre-Adhan Reminder (default 10 min early — adjustable in Waqti settings)"
+                - value: suhur_or_pre_adhan
+                  label: "Earlier for Dawn Fajr (at Suhur Warning, default 30 min early) & Pre-Adhan for Other Prayers"
+                - value: custom_before_fajr
+                  label: "Custom Minutes Before Fajr Time (ideal for slow floor/hall heating, e.g. 45-60 min early)"
+        fajr_reference_sensor:
+          name: Fajr Time Sensor (only for "Custom Minutes Before Fajr")
+          description: >-
+            Only needed when you choose "Custom Minutes Before Fajr Time" above.
+            Pick your Waqti "Fajr" (or "Fajr Iqamah") time sensor from the
+            dropdown list.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: sensor
+                  device_class: timestamp
+        fajr_custom_minutes_before:
+          name: Custom Minutes Before Fajr Time
+          description: >-
+            How many minutes before the chosen Fajr Time Sensor heating and
+            lights should start (only used with "Custom Minutes Before Fajr Time").
+          default: 45
+          selector:
+            number:
+              min: 5
+              max: 180
+              step: 5
+              unit_of_measurement: min
+
+mode: restart
+
+trigger_variables:
+  tv_prep_fajr: !input prep_at_fajr
+  tv_prep_mode: !input prep_start_mode
+  tv_fajr_sensor: !input fajr_reference_sensor
+  tv_fajr_offset_min: !input fajr_custom_minutes_before
+
+variables:
+  var_climates: !input climate_entities
+  var_lights: !input prep_lights
+  var_prep_fajr: !input prep_at_fajr
+  var_prep_daily: !input prep_at_daily_prayers
+  var_prep_jumuah: !input prep_at_jumuah
+  var_prep_mode: !input prep_start_mode
+  var_fajr_sensor: !input fajr_reference_sensor
+  should_prepare: >-
+    {% set evt = trigger.to_state.attributes.get('event_type') if trigger.id == 'prayer_event' else '' %}
+    {% set prayer = trigger.to_state.attributes.get('prayer') if trigger.id == 'prayer_event' else '' %}
+    {{
+      (
+        trigger.id == 'custom_fajr_prep'
+        and var_prep_fajr
+        and var_prep_mode == 'custom_before_fajr'
+        and (var_fajr_sensor | default('') | length > 0)
+      )
+      or (
+        trigger.id == 'prayer_event'
+        and (
+          (evt == 'suhur_warning' and var_prep_fajr and var_prep_mode == 'suhur_or_pre_adhan')
+          or (
+            evt == 'pre_adhan'
+            and (
+              (prayer == 'fajr' and var_prep_fajr and var_prep_mode == 'pre_adhan')
+              or (prayer in ['dhuhr', 'asr', 'maghrib', 'ishaa'] and var_prep_daily)
+              or (prayer == 'jumuah' and var_prep_jumuah)
+            )
+          )
+        )
+      )
+    }}
+
+trigger:
+  - id: prayer_event
+    platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+  - id: custom_fajr_prep
+    platform: template
+    value_template: >-
+      {% if tv_prep_fajr and tv_prep_mode == 'custom_before_fajr' and (tv_fajr_sensor | default('') | length > 0) %}
+        {% set current_now = now() %}
+        {% set raw_fajr = state_attr(tv_fajr_sensor, 'next_occurrence') or states(tv_fajr_sensor) %}
+        {% set fajr_dt = raw_fajr | as_datetime(none) %}
+        {{ fajr_dt is not none and (fajr_dt - timedelta(minutes=(tv_fajr_offset_min | int(45)))) <= current_now < (fajr_dt + timedelta(minutes=1)) }}
+      {% else %}
+        {{ false }}
+      {% endif %}
+
+condition:
+  - condition: template
+    value_template: "{{ should_prepare | bool(false) }}"
+
+action:
+  - if:
+      - condition: template
+        value_template: "{{ var_climates | length > 0 }}"
+    then:
+      - action: climate.set_temperature
+        target:
+          entity_id: !input climate_entities
+        data:
+          temperature: !input comfort_temperature
+  - if:
+      - condition: template
+        value_template: "{{ var_lights | length > 0 }}"
+    then:
+      - action: homeassistant.turn_on
+        target:
+          entity_id: !input prep_lights
+  - delay:
+      minutes: !input setback_delay_minutes
+  - if:
+      - condition: template
+        value_template: "{{ var_climates | length > 0 }}"
+    then:
+      - action: climate.set_temperature
+        target:
+          entity_id: !input climate_entities
+        data:
+          temperature: !input eco_temperature
+  - if:
+      - condition: template
+        value_template: "{{ var_lights | length > 0 }}"
+    then:
+      - action: homeassistant.turn_off
+        target:
+          entity_id: !input prep_lights

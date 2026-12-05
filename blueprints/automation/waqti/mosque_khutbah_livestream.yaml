@@ -1,0 +1,185 @@
+blueprint:
+  name: "Waqti: Friday Sermon (Khutbah) Livestream & Recording Helper"
+  author: Waqti
+  description: >-
+    Takes the stress off Friday media volunteers by automatically powering on
+    cameras, microphones, or OBS livestream scenes right when the Friday sermon
+    begins, texting volunteers today's sermon title & Khatib name, and cleanly
+    stopping or switching cameras when the congregation stands for Friday prayer.
+
+    **How it works step by step:**
+    - **When Friday sermon (Khutbah) begins:** Switches ON your camera/streaming plugs and runs your optional Start Script/Scene (for example switching OBS to the pulpit camera or starting stream/recording).
+    - **Sends volunteers a ready alert (optional):** Texts your media team with today's Khutbah topic and speaker name pulled automatically from Waqti.
+    - **When Friday congregation stands (Iqamah):** Runs your optional Stop/Standby Scene or Script and switches OFF the camera/capture switches cleanly.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/mosque_khutbah_livestream.yaml
+  input:
+    schedule_and_switches_section:
+      name: "1. Mosque Schedule & Camera / Stream Switches"
+      icon: mdi:video-wireless
+      description: Connect your Waqti mosque schedule and any smart plugs or switches that power cameras, capture cards, or recorders.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your mosque's Waqti "Prayer Event" from the dropdown list.
+            Only schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+        recording_or_stream_switches:
+          name: Camera, Capture Box or Stream Power Switches (optional)
+          description: >-
+            Smart plugs or helper switches turned ON automatically when the
+            Friday Khutbah starts and turned OFF when Jumu'ah Iqamah begins.
+          default: []
+          selector:
+            entity:
+              domain:
+                - switch
+                - input_boolean
+              multiple: true
+
+    scenes_section:
+      name: "2. Start & Stop Camera Scenes or Scripts (Optional)"
+      icon: mdi:movie-open-play
+      description: Optional Home Assistant scripts or scenes to start OBS/PTZ camera presets at Khutbah and end cleanly at Iqamah.
+      collapsed: false
+      input:
+        start_scene_or_script:
+          name: Khutbah Start Script or Scene (optional)
+          description: >-
+            Optional Home Assistant script or scene triggered at the start of
+            the Friday sermon (for example moving a PTZ camera to the Minbar
+            or starting OBS livestreaming).
+          default: ""
+          selector:
+            entity:
+              domain:
+                - script
+                - scene
+        stop_scene_or_script:
+          name: Iqamah Stop or Standby Script / Scene (optional)
+          description: >-
+            Optional Home Assistant script or scene activated when the
+            congregation stands for Friday prayer (for example fading out the
+            livestream or switching to an announcement slide).
+          default: ""
+          selector:
+            entity:
+              domain:
+                - script
+                - scene
+
+    alerts_section:
+      name: "3. Media Team Phone Alert & Sermon Topic (Optional)"
+      icon: mdi:message-video
+      description: Optionally text media volunteers when recording starts, complete with today's Khutbah title and speaker.
+      collapsed: true
+      input:
+        khutbah_topic_sensor:
+          name: Waqti Friday Khutbah Topic Sensor (optional)
+          description: >-
+            Pick your mosque's Waqti "Friday Khutbah Topic" sensor from the
+            dropdown list so today's sermon title and Khatib name appear inside
+            your volunteer phone alert.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: sensor
+        notify_service:
+          name: Media Volunteer Phone Notification Service (optional)
+          description: >-
+            Optional: To notify your media volunteer on their phone when the
+            Friday stream starts, install the Home Assistant Companion app and
+            type notify.mobile_app_<their_phone_name> (you can find the exact
+            name under Developer Tools -> Actions by searching notify.mobile_app).
+            Leave empty if you do not want phone alerts.
+          default: ""
+          selector:
+            text: {}
+
+mode: queued
+max: 5
+
+variables:
+  var_switches: !input recording_or_stream_switches
+  var_start_action: !input start_scene_or_script
+  var_stop_action: !input stop_scene_or_script
+  var_khutbah_sensor: !input khutbah_topic_sensor
+  var_notify_service: !input notify_service
+
+trigger:
+  - platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.get('event_type') in [
+        'jumuah_khutbah',
+        'jumuah_iqamah'
+      ] }}
+
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.to_state.attributes.get('event_type') == 'jumuah_khutbah' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_switches | length > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ var_switches }}"
+          - if:
+              - condition: template
+                value_template: "{{ var_start_action | default('') | length > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ var_start_action }}"
+          - if:
+              - condition: template
+                value_template: "{{ var_notify_service | default('') | length > 0 }}"
+            then:
+              - action: "{{ var_notify_service }}"
+                data:
+                  title: "Khutbah Stream Started ({{ trigger.to_state.attributes.get('label', 'Jumuah') }})"
+                  message: >-
+                    {% if var_khutbah_sensor | default('') | length > 0 and states(var_khutbah_sensor) not in ['unknown', 'unavailable', ''] %}
+                      Topic: {{ states(var_khutbah_sensor) }} ({{ state_attr(var_khutbah_sensor, 'khatib_name') | default('Khatib', true) }})
+                    {% else %}
+                      Khutbah recording started at {{ trigger.to_state.attributes.get('local_time', '') }}.
+                    {% endif %}
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.to_state.attributes.get('event_type') == 'jumuah_iqamah' }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_stop_action | default('') | length > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ var_stop_action }}"
+          - if:
+              - condition: template
+                value_template: "{{ var_switches | length > 0 }}"
+            then:
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: "{{ var_switches }}"

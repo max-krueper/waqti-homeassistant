@@ -1,0 +1,15 @@
+Waqti for Home Assistant
+Copyright 2026 Muhammad Max Krueper
+
+This product includes software developed for the Waqti platform
+(https://www.waqti.app).
+
+Trademarks & Service Terms Notice:
+- "Waqti", the Waqti logo, and the domains waqti.app, api.waqti.app, and
+  mosques.waqti.app are trademarks/service names of the Licensor. Per Section 6
+  of the Apache License, Version 2.0, the license grants no permission to use
+  these marks or misrepresent derivative works as official Waqti services.
+- Access to and data retrieved from api.waqti.app and mosques.waqti.app remain
+  governed by the Waqti Terms of Use and anti-scraping policies. Public mosque
+  directory and prayer calculation outputs require visible attribution to Waqti
+  (https://www.waqti.app).

@@ -1,0 +1,183 @@
+blueprint:
+  name: "Waqti: Mosque News Alerts, Ramadan Nights & Eid Helper"
+  author: Waqti
+  description: >-
+    Keeps families and mosque committees informed and ready for special moments:
+    instant phone alerts for mosque news or urgent notices, automatic hall/home
+    lights for Taraweeh, Qiyam, and Eid morning, plus an optional "line up for
+    prayer" countdown chime on hallway speakers.
+
+    **How it works step by step:**
+    - **When your mosque posts a bulletin or urgent notice:** Immediately forwards the title and message to your phone.
+    - **At Taraweeh, Qiyam, Eid Takbirat & Eid Prayer:** Turns ON your selected hall/living-room lights and sends a friendly start alert to your phone.
+    - **Seconds before congregation starts (optional chime):** Plays a soft chime sound before Iqamah if you configured a speaker, chime MP3, and countdown seconds under Settings -> Devices & Services -> Waqti -> Configure -> Automation lead & silence times.
+  domain: automation
+  source_url: https://github.com/max-krueper/waqti-homeassistant/blob/main/blueprints/automation/waqti/ramadan_eid_and_announcements.yaml
+  input:
+    schedule_section:
+      name: "1. Your Mosque or Home Schedule"
+      icon: mdi:mosque
+      description: Select your Waqti schedule so this automation knows when Ramadan nights, Eid, and mosque announcements happen.
+      collapsed: false
+      input:
+        prayer_event_entity:
+          name: Your Mosque or Home Schedule (Waqti Prayer Event)
+          description: >-
+            Pick your Waqti "Prayer Event" from the dropdown list. Only
+            schedules from your Waqti integration are shown.
+          selector:
+            entity:
+              filter:
+                - integration: waqti
+                  domain: event
+
+    alerts_section:
+      name: "2. Phone Alerts for Mosque News, Ramadan & Eid"
+      icon: mdi:bell-ring-outline
+      description: Receive instant push messages for mosque announcements and special prayer start times.
+      collapsed: false
+      input:
+        notify_service:
+          name: Phone Notification Service (optional)
+          description: >-
+            Optional: To receive alerts on your phone, install the Home
+            Assistant Companion app and type
+            notify.mobile_app_<your_phone_name> (you can find your exact phone
+            name under Developer Tools -> Actions by searching notify.mobile_app).
+            Leave empty if you do not want phone alerts.
+          default: ""
+          selector:
+            text: {}
+
+    lights_section:
+      name: "3. Automatic Lights for Taraweeh, Qiyam & Eid (Optional)"
+      icon: mdi:lightbulb-group
+      description: Automatically switch on prayer-hall or living-room lights for Ramadan nights and Eid morning.
+      collapsed: false
+      input:
+        hall_lights:
+          name: Prayer Hall or Living Room Lights (optional)
+          description: >-
+            Lights or switches that turn ON gently when Taraweeh, late-night
+            Qiyam, Eid Takbirat, or Eid Prayer begins.
+          default: []
+          selector:
+            entity:
+              domain:
+                - light
+                - switch
+              multiple: true
+
+    chime_section:
+      name: "4. Pre-Prayer 'Line Up' Speaker Chime (Optional)"
+      icon: mdi:bell-outline
+      description: >-
+        Optional speaker chime right before Iqamah — works just like the Waqti
+        Masjid TV countdown bell.
+      collapsed: true
+      input:
+        chime_player:
+          name: Speaker or Chime Player (optional)
+          description: >-
+            Smart speaker or hallway player that plays your short countdown
+            chime shortly before congregation starts (Iqamah). Make sure
+            "Pre-Iqamah countdown trigger" is set above 0 seconds under Settings
+            -> Devices & Services -> Waqti -> Configure -> Automation lead &
+            silence times.
+          default: []
+          selector:
+            entity:
+              domain:
+                - media_player
+              multiple: true
+        countdown_chime_media_url:
+          name: Countdown Chime Audio File or Web Link (optional)
+          description: >-
+            Tip: To use your own MP3 chime, click Media in the left Home
+            Assistant sidebar -> My Media -> Upload media, and upload
+            "chime.mp3". Then enter
+            "media-source://media_source/local/chime.mp3", or paste any direct
+            http:// / https:// audio link.
+          default: ""
+          selector:
+            text: {}
+
+mode: queued
+max: 10
+
+variables:
+  var_notify_service: !input notify_service
+  var_hall_lights: !input hall_lights
+  var_chime_player: !input chime_player
+  var_chime_url: !input countdown_chime_media_url
+
+trigger:
+  - platform: state
+    entity_id: !input prayer_event_entity
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
+
+condition:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.get('event_type') in [
+        'mosque_announcement',
+        'taraweeh',
+        'qiyam',
+        'eid_takbirat',
+        'eid_salah',
+        'pre_iqamah_countdown'
+      ] }}
+
+action:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state.attributes.get('event_type') == 'mosque_announcement' and var_notify_service | default('') | length > 0 }}
+        sequence:
+          - action: "{{ var_notify_service }}"
+            data:
+              title: >-
+                {% set urgent = trigger.to_state.attributes.get('urgent', false) %}
+                {{ 'URGENT Mosque Notice: ' if urgent else 'Mosque Announcement: ' }}{{ trigger.to_state.attributes.get('title', '') }}
+              message: "{{ trigger.to_state.attributes.get('body', '') }}"
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state.attributes.get('event_type') in ['taraweeh', 'qiyam', 'eid_takbirat', 'eid_salah'] }}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ var_hall_lights | length > 0 }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: !input hall_lights
+          - if:
+              - condition: template
+                value_template: "{{ var_notify_service | default('') | length > 0 }}"
+            then:
+              - action: "{{ var_notify_service }}"
+                data:
+                  title: "Waqti Schedule"
+                  message: >-
+                    {{ trigger.to_state.attributes.get('label') or trigger.to_state.attributes.get('event_type') }}
+                    is starting now ({{ trigger.to_state.attributes.get('local_time', '') }}).
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.to_state.attributes.get('event_type') == 'pre_iqamah_countdown'
+                 and var_chime_player | length > 0
+                 and var_chime_url | default('') | length > 0 }}
+        sequence:
+          - action: media_player.play_media
+            target:
+              entity_id: !input chime_player
+            data:
+              media_content_id: !input countdown_chime_media_url
+              media_content_type: music

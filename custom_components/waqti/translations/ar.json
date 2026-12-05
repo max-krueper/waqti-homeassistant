@@ -1,0 +1,375 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "إعداد أوقات الصلاة من وقتي",
+        "description": "اختر طريقة إعداد أوقات الصلاة وجداول المساجد. مدعوم من وقتي (https://www.waqti.app).",
+        "menu_options": {
+          "mosque_sync": "المزامنة مع شبكة مساجد وقتي",
+          "manual": "إعداد يدوي (للمنزل أو مسجد مستقل)"
+        }
+      },
+      "mosque_sync": {
+        "title": "مزامنة شبكة مساجد وقتي",
+        "description": "أدخل معرف المسجد أو رابط waqti.app/mosques/... أو رمز التلفاز المكوّن من 5 أرقام، أو اتركه فارغًا للبحث عن المساجد القريبة.",
+        "data": {
+          "mosque_identifier": "معرف المسجد أو الرابط أو رمز التلفاز (اختياري)",
+          "search_query": "البحث باسم المسجد أو المدينة (اختياري)",
+          "latitude": "خط العرض",
+          "longitude": "خط الطول",
+          "radius_km": "نطاق البحث (كم)"
+        }
+      },
+      "mosque_select": {
+        "title": "اختيار المسجد",
+        "description": "اختر المسجد لمزامنة طريقة الحساب وأوقات الإقامة وصلاة الجمعة.",
+        "data": {
+          "mosque_slug": "المسجد"
+        }
+      },
+      "manual": {
+        "title": "الحساب اليدوي لأوقات الصلاة",
+        "description": "إعداد الحساب الفلكي لأوقات الصلاة عبر api.waqti.app/v1.",
+        "data": {
+          "name": "اسم الموقع أو المسجد",
+          "latitude": "خط العرض",
+          "longitude": "خط الطول",
+          "elevation": "الارتفاع (متر)",
+          "timezone": "المنطقة الزمنية (IANA)",
+          "method": "معيار الحساب",
+          "asr_method": "مذهب العصر",
+          "fajr_mode": "وضع عرض الفجر",
+          "profile_type": "ملف الاستخدام"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "تعذر الاتصال بخوادم وقتي. تحقق من الاتصال بالإنترنت.",
+      "invalid_input": "إحداثيات أو معلمات أو معرف مسجد غير صالح.",
+      "invalid_timezone": "معرف المنطقة الزمنية غير صالح (مثل Europe/Berlin أو Asia/Riyadh).",
+      "mosque_not_found": "لم يتم العثور على مسجد منشور بهذا المعرف أو الرمز.",
+      "no_mosques_found": "لم يتم العثور على مساجد مطابقة للبحث.",
+      "rate_limited": "تم تجاوز حد الطلبات لخدمة وقتي. انتظر قليلاً ثم أعد المحاولة.",
+      "unknown": "حدث خطأ غير متوقع أثناء إعداد وقتي."
+    },
+    "abort": {
+      "already_configured": "هذا المسجد أو الملف مُعدّ مسبقًا.",
+      "reconfigure_successful": "تم تحديث إعدادات وقتي بنجاح."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "خيارات وقتي",
+        "description": "تخصيص أوقات التنبيه المسبق وتعديلات الحساب وأوقات الإقامة وصلاة الجمعة.",
+        "menu_options": {
+          "automation_leads": "تنبيهات الأتمتة ووقت السكون",
+          "calculation_overrides": "طريقة الحساب والتعديلات الفقهية",
+          "iqamah_rules": "جدول الإقامة المحلي",
+          "jumuah_settings": "صلاة الجمعة",
+          "special_prayers": "التراويح والعيد"
+        }
+      },
+      "automation_leads": {
+        "title": "أوقات التنبيه والسكون",
+        "description": "ضبط توقيت تنبيهات ما قبل الأذان والإقامة والعد التنازلي والإمساك والسحور ونافذة الجماعة.",
+        "data": {
+          "pre_adhan_minutes": "تنبيه قبل الأذان (بالدقائق)",
+          "pre_iqamah_minutes": "تنبيه قبل الإقامة (بالدقائق)",
+          "pre_iqamah_countdown_seconds": "نغمة العد التنازلي قبل الإقامة (بالثواني، 0 = معطل)",
+          "imsak_offset_minutes": "هامش الإمساك قبل الفجر (بالدقائق)",
+          "suhur_warning_minutes": "تنبيه السحور قبل الفجر (بالدقائق)",
+          "silence_minutes": "نافذة سكون الجماعة بعد الإقامة (بالدقائق)"
+        }
+      },
+      "calculation_overrides": {
+        "title": "تعديلات الحساب الفقهي",
+        "description": "تخصيص زوايا الشفق وقواعد خطوط العرض العالية وتعديل الهجري وهشامش الاحتياط.",
+        "data": {
+          "method": "معيار الحساب",
+          "asr_method": "مذهب العصر",
+          "fajr_mode": "وضع عرض الفجر",
+          "fajr_angle": "زاوية الفجر المخصصة (درجة، اختياري)",
+          "ishaa_angle": "زاوية العشاء المخصصة (درجة، اختياري)",
+          "fajr_method": "خطة بديلة للفجر في خطوط العرض العالية",
+          "ishaa_method": "خطة بديلة للعشاء في خطوط العرض العالية",
+          "end_ishaa_method": "نهاية وقت العشاء",
+          "rounding": "تقريب الدقائق",
+          "date_adjustment": "تعديل التاريخ الهجري (أيام)",
+          "security_fajr": "هامش احتياط الفجر (دقائق)",
+          "security_shuruk": "هامش احتياط الشروق (دقائق)",
+          "security_dhuhr": "هامش احتياط الظهر (دقائق)",
+          "security_asr": "هامش احتياط العصر (دقائق)",
+          "security_maghrib": "هامش احتياط المغرب (دقائق)",
+          "security_ishaa": "هامش احتياط العشاء (دقائق)"
+        }
+      },
+      "iqamah_rules": {
+        "title": "قواعد الإقامة المحلية",
+        "description": "تعيين الإقامة لكل صلاة بالدقائق بعد الأذان أو بوقت ثابت HH:MM.",
+        "data": {
+          "fajr_mode": "وضع إقامة الفجر",
+          "fajr_offset": "فارق الفجر (دقائق)",
+          "fajr_fixed": "وقت الفجر الثابت (HH:MM)",
+          "dhuhr_mode": "وضع إقامة الظهر",
+          "dhuhr_offset": "فارق الظهر (دقائق)",
+          "dhuhr_fixed": "وقت الظهر الثابت (HH:MM)",
+          "asr_mode": "وضع إقامة العصر",
+          "asr_offset": "فارق العصر (دقائق)",
+          "asr_fixed": "وقت العصر الثابت (HH:MM)",
+          "maghrib_mode": "وضع إقامة المغرب",
+          "maghrib_offset": "فارق المغرب (دقائق)",
+          "maghrib_fixed": "وقت المغرب الثابت (HH:MM)",
+          "ishaa_mode": "وضع إقامة العشاء",
+          "ishaa_offset": "فارق العشاء (دقائق)",
+          "ishaa_fixed": "وقت العشاء الثابت (HH:MM)"
+        }
+      },
+      "jumuah_settings": {
+        "title": "صلاة الجمعة",
+        "description": "تحديد ما يصل إلى 3 أوقات لخطبة وإقامة الجمعة الأسبوعية.",
+        "data": {
+          "jumuah_enabled": "تفعيل مستشعرات وأحداث الجمعة",
+          "jumuah_khutbah_time": "وقت خطبة الجمعة الأولى (HH:MM)",
+          "jumuah_iqamah_time": "وقت إقامة الجمعة الأولى (HH:MM)",
+          "jumuah_2_enabled": "تفعيل الجمعة الثانية",
+          "jumuah_2_khutbah_time": "وقت خطبة الجمعة الثانية (HH:MM)",
+          "jumuah_2_iqamah_time": "وقت إقامة الجمعة الثانية (HH:MM)",
+          "jumuah_3_enabled": "تفعيل الجمعة الثالثة",
+          "jumuah_3_khutbah_time": "وقت خطبة الجمعة الثالثة (HH:MM)",
+          "jumuah_3_iqamah_time": "وقت إقامة الجمعة الثالثة (HH:MM)"
+        }
+      },
+      "special_prayers": {
+        "title": "صلوات رمضان والعيد",
+        "description": "إعداد أوقات التراويح والقيام وصلاتي العيدين للتقويم والأتمتة.",
+        "data": {
+          "taraweeh_time": "وقت بدء التراويح (HH:MM، اختياري)",
+          "qiyam_time": "وقت بدء قيام الليل (HH:MM، اختياري)",
+          "eid_fitr_date": "تاريخ عيد الفطر (YYYY-MM-DD، اتركه فارغًا لـ 1 شوال)",
+          "eid_fitr_takbirat_time": "وقت تكبيرات عيد الفطر (HH:MM، اختياري)",
+          "eid_fitr_salah_time": "وقت صلاة عيد الفطر (HH:MM، اختياري)",
+          "eid_adha_date": "تاريخ عيد الأضحى (YYYY-MM-DD، اتركه فارغًا لـ 10 ذو الحجة)",
+          "eid_adha_takbirat_time": "وقت تكبيرات عيد الأضحى (HH:MM، اختياري)",
+          "eid_adha_salah_time": "وقت صلاة عيد الأضحى (HH:MM، اختياري)"
+        }
+      }
+    },
+    "error": {
+      "invalid_time_format": "استخدم تنسيق 24 ساعة HH:MM (مثال 13:30).",
+      "invalid_date_format": "استخدم تنسيق التاريخ YYYY-MM-DD (مثال 2027-03-10)."
+    }
+  },
+  "selector": {
+    "asr_method": {
+      "options": {
+        "OneShadowLength": "الجمهور (مثل الشيء)",
+        "TwoShadowLength": "الحنفي (مثلا الشيء)"
+      }
+    },
+    "fajr_mode": {
+      "options": {
+        "Standard": "قياسي (وقت فجر واحد)",
+        "Ihtiyat": "الاحتياط (يفصل الإمساك عن الفجر اليقيني)"
+      }
+    },
+    "profile_type": {
+      "options": {
+        "home": "منزل / شخصي",
+        "mosque": "مسجد (يفعل مستشعرات الإقامة)"
+      }
+    },
+    "iqamah_mode": {
+      "options": {
+        "none": "معطل",
+        "offset": "دقائق بعد الأذان",
+        "fixed": "وقت ثابت (HH:MM)",
+        "before_shuruk": "دقائق قبل الشروق"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "fajr": { "name": "الفجر" },
+      "imsak": { "name": "الإمساك" },
+      "fajr_certain": { "name": "الفجر (اليقيني)" },
+      "shuruk": { "name": "الشروق" },
+      "duha": { "name": "الضحى" },
+      "istiwa": { "name": "الاستواء (الزوال)" },
+      "dhuhr": { "name": "الظهر" },
+      "asr": { "name": "العصر" },
+      "asr_two_shadow": { "name": "العصر (الحنفي)" },
+      "asr_end": { "name": "بداية الكراهة قبل الغروب" },
+      "maghrib": { "name": "المغرب" },
+      "ishaa": { "name": "العشاء" },
+      "end_ishaa": { "name": "نهاية العشاء" },
+      "first_third_night": { "name": "الثلث الأول من الليل" },
+      "half_night": { "name": "منتصف الليل الشرعي" },
+      "third_night": { "name": "الثلث الأخير من الليل" },
+      "first_third_shuruk": { "name": "الثلث الأخير قبل الشروق" },
+      "fasting_duration": { "name": "مدة الصيام" },
+      "night_duration": { "name": "طول الليل" },
+      "sunshine_duration": { "name": "طول النهار" },
+      "fajr_iqamah": { "name": "إقامة الفجر" },
+      "dhuhr_iqamah": { "name": "إقامة الظهر" },
+      "asr_iqamah": { "name": "إقامة العصر" },
+      "maghrib_iqamah": { "name": "إقامة المغرب" },
+      "ishaa_iqamah": { "name": "إقامة العشاء" },
+      "jumuah_khutbah": { "name": "خطبة الجمعة" },
+      "jumuah_iqamah": { "name": "إقامة الجمعة" },
+      "jumuah_2_khutbah": { "name": "خطبة الجمعة الثانية" },
+      "jumuah_2_iqamah": { "name": "إقامة الجمعة الثانية" },
+      "jumuah_3_khutbah": { "name": "خطبة الجمعة الثالثة" },
+      "jumuah_3_iqamah": { "name": "إقامة الجمعة الثالثة" },
+      "taraweeh": { "name": "التراويح" },
+      "qiyam": { "name": "قيام الليل" },
+      "eid_prayer": { "name": "صلاة العيد القادمة" },
+      "active_announcement": { "name": "إعلان المسجد الحالي" },
+      "khutbah_topic": { "name": "موضوع خطبة الجمعة" },
+      "mosque_info": { "name": "بيانات دليل المسجد" },
+      "next_prayer_time": { "name": "وقت الصلاة القادمة" },
+      "next_iqamah_time": { "name": "وقت الإقامة القادمة" },
+      "hijri_date": { "name": "التاريخ الهجري" },
+      "qibla_bearing": { "name": "اتجاه القبلة" },
+      "qibla_distance": { "name": "المسافة إلى القبلة" },
+      "current_prayer": {
+        "name": "وقت الصلاة الحالي",
+        "state": {
+          "fajr": "الفجر",
+          "shuruk": "الشروق",
+          "duha": "الضحى",
+          "istiwa": "الاستواء",
+          "dhuhr": "الظهر",
+          "asr": "العصر",
+          "maghrib": "المغرب",
+          "ishaa": "العشاء"
+        }
+      },
+      "next_prayer": {
+        "name": "الصلاة القادمة",
+        "state": {
+          "fajr": "الفجر",
+          "shuruk": "الشروق",
+          "dhuhr": "الظهر",
+          "asr": "العصر",
+          "maghrib": "المغرب",
+          "ishaa": "العشاء",
+          "jumuah": "الجمعة"
+        }
+      }
+    },
+    "binary_sensor": {
+      "prohibited_prayer_time": { "name": "وقت نهي عن الصلاة (الكراهة)" },
+      "fasting_active": { "name": "وقت الصيام نشط" },
+      "ramadan_active": { "name": "شهر رمضان" },
+      "congregation_window": { "name": "نافذة صلاة الجماعة" },
+      "combine_ishaa": { "name": "يوصى بجمع المغرب والعشاء" },
+      "urgent_announcement": { "name": "إعلان مسجد عاجل" }
+    },
+    "calendar": {
+      "prayer_calendar": { "name": "تقويم أوقات الصلاة" }
+    },
+    "image": {
+      "mosque_logo": { "name": "شعار المسجد" }
+    },
+    "event": {
+      "prayer_event": {
+        "name": "حدث الصلاة",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "pre_adhan": "تنبيه قبل الأذان",
+              "adhan": "الأذان",
+              "pre_iqamah": "تنبيه قبل الإقامة",
+              "pre_iqamah_countdown": "نغمة العد التنازلي قبل الإقامة",
+              "iqamah": "الإقامة",
+              "imsak": "الإمساك",
+              "suhur_warning": "تنبيه السحور",
+              "iftar": "الإفطار (الغروب)",
+              "jumuah_khutbah": "خطبة الجمعة",
+              "jumuah_iqamah": "إقامة الجمعة",
+              "third_night_start": "بداية الثلث الأخير من الليل",
+              "taraweeh": "بداية التراويح",
+              "qiyam": "بداية قيام الليل",
+              "eid_takbirat": "تكبيرات العيد",
+              "eid_salah": "صلاة العيد",
+              "mosque_announcement": "إعلان المسجد"
+            }
+          }
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_subtype": {
+      "any": "أي صلاة",
+      "fajr": "الفجر",
+      "dhuhr": "الظهر",
+      "asr": "العصر",
+      "maghrib": "المغرب",
+      "ishaa": "العشاء",
+      "jumuah": "الجمعة",
+      "taraweeh": "التراويح",
+      "qiyam": "قيام الليل",
+      "eid": "العيد",
+      "announcement": "إعلان المسجد"
+    },
+    "trigger_type": {
+      "pre_adhan": "تنبيه قبل الأذان ({subtype})",
+      "adhan": "الأذان ({subtype})",
+      "pre_iqamah": "تنبيه قبل الإقامة ({subtype})",
+      "pre_iqamah_countdown": "نغمة العد التنازلي قبل الإقامة ({subtype})",
+      "iqamah": "الإقامة ({subtype})",
+      "imsak": "وقت الإمساك ({subtype})",
+      "suhur_warning": "تنبيه السحور ({subtype})",
+      "iftar": "الإفطار ({subtype})",
+      "jumuah_khutbah": "خطبة الجمعة ({subtype})",
+      "jumuah_iqamah": "إقامة الجمعة ({subtype})",
+      "third_night_start": "الثلث الأخير من الليل ({subtype})",
+      "taraweeh": "بداية التراويح ({subtype})",
+      "qiyam": "بداية قيام الليل ({subtype})",
+      "eid_takbirat": "تكبيرات العيد ({subtype})",
+      "eid_salah": "صلاة العيد ({subtype})",
+      "mosque_announcement": "إعلان مسجد جديد ({subtype})"
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "إدخال وقتي '{entry_id}' غير محمّل أو غير موجود."
+    },
+    "no_loaded_entries": {
+      "message": "لم يتم العثور على أي إدخالات محمّلة لمواقيت وقتي."
+    },
+    "refresh_cooldown": {
+      "message": "يرجى الانتظار {seconds} ثانية قبل طلب تحديث يدوي جديد."
+    },
+    "refresh_failed": {
+      "message": "فشل تحديث جدول الصلاة لـ '{title}'."
+    },
+    "mosque_not_found": {
+      "message": "لم يتم العثور على المسجد المتزامن '{mosque}' أو لم يعد منشورًا."
+    }
+  },
+  "issues": {
+    "mosque_not_found": {
+      "title": "تعذر العثور على المسجد المتزامن: {title}",
+      "description": "أرجع المسجد '{mosque}' رمز 404 من mosques.waqti.app (محذوف أو غير منشور). انتقل إلى الإعدادات -> الأجهزة والخدمات -> وقتي -> إعادة الضبط لاختيار مسجد نشط."
+    },
+    "polar_invalid_times": {
+      "title": "تنبيه حساب أوقات الصلاة لخطوط العرض العالية: {title}",
+      "description": "تحتوي أوقات '{title}' على وقت غير صالح بسبب خطوط العرض القصوى دون خطة بديلة. يرجى ضبط قاعدة خطوط العرض العالية من الخيارات."
+    }
+  },
+  "services": {
+    "refresh_schedule": {
+      "name": "تحديث جدول الصلاة",
+      "description": "مزامنة ملف المسجد وقواعد الإقامة والإعلانات والجداول الشهرية فورًا (بفاصل انتظار 30 ثانية).",
+      "fields": {
+        "entry_id": {
+          "name": "إدخال وقتي",
+          "description": "إدخال وقتي محدد لتحديثه؛ يتم تحديث جميع الإدخالات المحمّلة عند تركه فارغًا."
+        }
+      }
+    }
+  }
+}

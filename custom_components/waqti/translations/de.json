@@ -1,0 +1,375 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Waqti Gebetszeiten einrichten",
+        "description": "Wähle, wie Gebetszeiten und Moscheepläne eingerichtet werden sollen. Bereitgestellt von Waqti (https://www.waqti.app).",
+        "menu_options": {
+          "mosque_sync": "Mit Waqti Moschee-Netzwerk synchronisieren (Mosque Studio)",
+          "manual": "Manuelle Konfiguration (Zuhause oder eigenständige Moschee)"
+        }
+      },
+      "mosque_sync": {
+        "title": "Waqti Moschee-Netzwerk-Sync",
+        "description": "Gib einen Waqti Moschee-Slug, eine waqti.app/mosques/...-URL oder den 5-stelligen TV-Code direkt ein — oder suche Moscheen in deiner Nähe.",
+        "data": {
+          "mosque_identifier": "Moschee-Slug, URL oder TV-Code (optional)",
+          "search_query": "Suche nach Moscheename oder Stadt (optional)",
+          "latitude": "Breitengrad",
+          "longitude": "Längengrad",
+          "radius_km": "Suchradius (km)"
+        }
+      },
+      "mosque_select": {
+        "title": "Moschee auswählen",
+        "description": "Wähle die Moschee, deren Berechnungsmethode, Overrides, Iqamah-Regeln und Dschumu'a-Zeiten synchronisiert werden sollen.",
+        "data": {
+          "mosque_slug": "Moschee"
+        }
+      },
+      "manual": {
+        "title": "Manuelle Gebetszeitenberechnung",
+        "description": "Astronomische Gebetszeitenberechnung über api.waqti.app/v1 konfigurieren.",
+        "data": {
+          "name": "Standort- oder Moscheename",
+          "latitude": "Breitengrad",
+          "longitude": "Längengrad",
+          "elevation": "Höhe (Meter)",
+          "timezone": "IANA-Zeitzone",
+          "method": "Berechnungsstandard",
+          "asr_method": "Asr-Rechtsschule",
+          "fajr_mode": "Fadschr-Darstellungsmodus",
+          "profile_type": "Nutzungsprofil"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zu den Waqti-APIs fehlgeschlagen. Bitte Internetverbindung prüfen.",
+      "invalid_input": "Ungültiger Standort, Parameter oder Moschee-Kennung.",
+      "invalid_timezone": "Ungültige IANA-Zeitzone (z. B. Europe/Berlin oder Asia/Riyadh).",
+      "mosque_not_found": "Keine veröffentlichte Waqti-Moschee unter diesem Slug, dieser URL oder diesem TV-Code gefunden.",
+      "no_mosques_found": "Keine Moscheen für diese Suche oder Koordinaten gefunden.",
+      "rate_limited": "Zu viele Anfragen an die Waqti-API. Bitte kurz warten und erneut versuchen.",
+      "unknown": "Unerwarteter Fehler bei der Einrichtung von Waqti."
+    },
+    "abort": {
+      "already_configured": "Diese Waqti-Moschee oder dieses Profil ist bereits eingerichtet.",
+      "reconfigure_successful": "Waqti-Konfiguration erfolgreich aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Waqti Optionen",
+        "description": "Vorlaufzeiten für Automationen, Berechnungs-Overrides, lokale Iqamah-Regeln oder Dschumu'a-Zeiten anpassen.",
+        "menu_options": {
+          "automation_leads": "Vorlauf- & Ruhezeiten für Automationen",
+          "calculation_overrides": "Berechnungsmethode & Fiqh-Overrides",
+          "iqamah_rules": "Lokaler Iqamah-Plan",
+          "jumuah_settings": "Freitagsgebet (Dschumu'a)",
+          "special_prayers": "Ramadan & Eid-Gebete"
+        }
+      },
+      "automation_leads": {
+        "title": "Vorlauf- & Ruhezeiten",
+        "description": "Zeitpunkte für Pre-Adhan-, Pre-Iqamah-, Countdown-Gong-, Imsak-, Sahur- und Ruhe-Automationen festlegen.",
+        "data": {
+          "pre_adhan_minutes": "Pre-Adhan-Erinnerung (Minuten vor Adhan)",
+          "pre_iqamah_minutes": "Pre-Iqamah-Erinnerung (Minuten vor Iqamah)",
+          "pre_iqamah_countdown_seconds": "Pre-Iqamah-Countdown-Gong (Sekunden vor Iqamah, 0 = aus)",
+          "imsak_offset_minutes": "Imsak-Sicherheitsabstand vor Fadschr (Minuten)",
+          "suhur_warning_minutes": "Sahur-Erinnerung (Minuten vor Fadschr)",
+          "silence_minutes": "Gebetsruhe-Fenster (Minuten nach Iqamah)"
+        }
+      },
+      "calculation_overrides": {
+        "title": "Berechnungsmethode & Overrides",
+        "description": "Standard, Dämmerungswinkel, Breitengrad-Fallback, Hidschri-Korrektur und Sicherheitszuschläge anpassen.",
+        "data": {
+          "method": "Berechnungsstandard",
+          "asr_method": "Asr-Rechtsschule",
+          "fajr_mode": "Fadschr-Darstellungsmodus",
+          "fajr_angle": "Benutzerdefinierter Fadschr-Winkel (Grad, optional)",
+          "ishaa_angle": "Benutzerdefinierter Ischa-Winkel (Grad, optional)",
+          "fajr_method": "Fadschr-Fallback bei hohen Breiten",
+          "ishaa_method": "Ischa-Fallback bei hohen Breiten",
+          "end_ishaa_method": "Ischa-Endgrenze",
+          "rounding": "Minutenrundung",
+          "date_adjustment": "Hidschri-Mondsichtungskorrektur (Tage)",
+          "security_fajr": "Fadschr Sicherheitszuschlag (Minuten)",
+          "security_shuruk": "Schuruk Sicherheitszuschlag (Minuten)",
+          "security_dhuhr": "Dhuhr Sicherheitszuschlag (Minuten)",
+          "security_asr": "Asr Sicherheitszuschlag (Minuten)",
+          "security_maghrib": "Maghrib Sicherheitszuschlag (Minuten)",
+          "security_ishaa": "Ischa Sicherheitszuschlag (Minuten)"
+        }
+      },
+      "iqamah_rules": {
+        "title": "Lokale Iqamah-Regeln",
+        "description": "Lokale Iqamah-Zeiten je Gebet konfigurieren (Minuten nach Adhan oder feste Uhrzeit HH:MM).",
+        "data": {
+          "fajr_mode": "Fadschr Iqamah-Modus",
+          "fajr_offset": "Fadschr Abstand (Minuten)",
+          "fajr_fixed": "Fadschr feste Zeit (HH:MM)",
+          "dhuhr_mode": "Dhuhr Iqamah-Modus",
+          "dhuhr_offset": "Dhuhr Abstand (Minuten)",
+          "dhuhr_fixed": "Dhuhr feste Zeit (HH:MM)",
+          "asr_mode": "Asr Iqamah-Modus",
+          "asr_offset": "Asr Abstand (Minuten)",
+          "asr_fixed": "Asr feste Zeit (HH:MM)",
+          "maghrib_mode": "Maghrib Iqamah-Modus",
+          "maghrib_offset": "Maghrib Abstand (Minuten)",
+          "maghrib_fixed": "Maghrib feste Zeit (HH:MM)",
+          "ishaa_mode": "Ischa Iqamah-Modus",
+          "ishaa_offset": "Ischa Abstand (Minuten)",
+          "ishaa_fixed": "Ischa feste Zeit (HH:MM)"
+        }
+      },
+      "jumuah_settings": {
+        "title": "Freitagsgebet (Dschumu'a)",
+        "description": "Bis zu 3 wöchentliche Chutba- und Iqamah-Durchgänge für Moschee- und Heimautomationen.",
+        "data": {
+          "jumuah_enabled": "Dschumu'a-Sensoren & -Ereignisse aktivieren",
+          "jumuah_khutbah_time": "1. Dschumu'a Beginn der Chutba (HH:MM)",
+          "jumuah_iqamah_time": "1. Dschumu'a Iqamah (HH:MM)",
+          "jumuah_2_enabled": "2. Dschumu'a-Durchgang aktivieren",
+          "jumuah_2_khutbah_time": "2. Dschumu'a Beginn der Chutba (HH:MM)",
+          "jumuah_2_iqamah_time": "2. Dschumu'a Iqamah (HH:MM)",
+          "jumuah_3_enabled": "3. Dschumu'a-Durchgang aktivieren",
+          "jumuah_3_khutbah_time": "3. Dschumu'a Beginn der Chutba (HH:MM)",
+          "jumuah_3_iqamah_time": "3. Dschumu'a Iqamah (HH:MM)"
+        }
+      },
+      "special_prayers": {
+        "title": "Ramadan- & Eid-Gebete",
+        "description": "Optionale Tarawih-, Qiyam- und Eid-Gebetszeiten für Kalender und Automationen.",
+        "data": {
+          "taraweeh_time": "Tarawih-Beginn (HH:MM, optional)",
+          "qiyam_time": "Qiyam al-Layl-Beginn (HH:MM, optional)",
+          "eid_fitr_date": "Eid al-Fitr Datum (JJJJ-MM-TT, leer für 1. Schauwal)",
+          "eid_fitr_takbirat_time": "Eid al-Fitr Takbirat (HH:MM, optional)",
+          "eid_fitr_salah_time": "Eid al-Fitr Gebet (HH:MM, optional)",
+          "eid_adha_date": "Eid al-Adha Datum (JJJJ-MM-TT, leer für 10. Dhu l-Hiddscha)",
+          "eid_adha_takbirat_time": "Eid al-Adha Takbirat (HH:MM, optional)",
+          "eid_adha_salah_time": "Eid al-Adha Gebet (HH:MM, optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_time_format": "Bitte 24-Stunden-Format HH:MM verwenden (z. B. 13:30).",
+      "invalid_date_format": "Bitte Datumsformat JJJJ-MM-TT verwenden (z. B. 2027-03-10)."
+    }
+  },
+  "selector": {
+    "asr_method": {
+      "options": {
+        "OneShadowLength": "Standard (Schafi'i, Maliki, Hanbali — 1x Schatten)",
+        "TwoShadowLength": "Hanafi (2x Schatten)"
+      }
+    },
+    "fajr_mode": {
+      "options": {
+        "Standard": "Standard (einzelner Fadschr-Zeitpunkt)",
+        "Ihtiyat": "Ihtiyat (trennt Fadschr/Sahur von Fadschr Gewissheit)"
+      }
+    },
+    "profile_type": {
+      "options": {
+        "home": "Zuhause / Persönlich",
+        "mosque": "Moschee (aktiviert lokale Iqamah-Sensoren)"
+      }
+    },
+    "iqamah_mode": {
+      "options": {
+        "none": "Deaktiviert",
+        "offset": "Minuten nach Adhan",
+        "fixed": "Feste Ortszeit (HH:MM)",
+        "before_shuruk": "Minuten vor Schuruk"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "fajr": { "name": "Fadschr" },
+      "imsak": { "name": "Imsak" },
+      "fajr_certain": { "name": "Fadschr (Gewissheit)" },
+      "shuruk": { "name": "Schuruk (Sonnenaufgang)" },
+      "duha": { "name": "Duha" },
+      "istiwa": { "name": "Istiwa (Sonnenhöchststand)" },
+      "dhuhr": { "name": "Dhuhr" },
+      "asr": { "name": "Asr" },
+      "asr_two_shadow": { "name": "Asr (Hanafi 2x Schatten)" },
+      "asr_end": { "name": "Asr Ende (Karahah-Beginn)" },
+      "maghrib": { "name": "Maghrib" },
+      "ishaa": { "name": "Ischa" },
+      "end_ishaa": { "name": "Ischa Ende" },
+      "first_third_night": { "name": "Erstes Nachtdrittel" },
+      "half_night": { "name": "Islamische Mitternacht" },
+      "third_night": { "name": "Letztes Nachtdrittel" },
+      "first_third_shuruk": { "name": "Letztes Drittel vor Schuruk" },
+      "fasting_duration": { "name": "Fastendauer" },
+      "night_duration": { "name": "Nachtlänge" },
+      "sunshine_duration": { "name": "Tageslichtdauer" },
+      "fajr_iqamah": { "name": "Fadschr Iqamah" },
+      "dhuhr_iqamah": { "name": "Dhuhr Iqamah" },
+      "asr_iqamah": { "name": "Asr Iqamah" },
+      "maghrib_iqamah": { "name": "Maghrib Iqamah" },
+      "ishaa_iqamah": { "name": "Ischa Iqamah" },
+      "jumuah_khutbah": { "name": "Dschumu'a Chutba" },
+      "jumuah_iqamah": { "name": "Dschumu'a Iqamah" },
+      "jumuah_2_khutbah": { "name": "2. Dschumu'a Chutba" },
+      "jumuah_2_iqamah": { "name": "2. Dschumu'a Iqamah" },
+      "jumuah_3_khutbah": { "name": "3. Dschumu'a Chutba" },
+      "jumuah_3_iqamah": { "name": "3. Dschumu'a Iqamah" },
+      "taraweeh": { "name": "Tarawih" },
+      "qiyam": { "name": "Qiyam al-Layl" },
+      "eid_prayer": { "name": "Nächstes Eid-Gebet" },
+      "active_announcement": { "name": "Aktuelle Moschee-Mitteilung" },
+      "khutbah_topic": { "name": "Freitags-Chutba-Thema" },
+      "mosque_info": { "name": "Moschee-Verzeichnisinfos" },
+      "next_prayer_time": { "name": "Nächste Gebetszeit" },
+      "next_iqamah_time": { "name": "Nächste Iqamah-Zeit" },
+      "hijri_date": { "name": "Hidschri-Datum" },
+      "qibla_bearing": { "name": "Qibla-Richtung" },
+      "qibla_distance": { "name": "Qibla-Entfernung" },
+      "current_prayer": {
+        "name": "Aktuelles Gebetsfenster",
+        "state": {
+          "fajr": "Fadschr",
+          "shuruk": "Schuruk",
+          "duha": "Duha",
+          "istiwa": "Istiwa",
+          "dhuhr": "Dhuhr",
+          "asr": "Asr",
+          "maghrib": "Maghrib",
+          "ishaa": "Ischa"
+        }
+      },
+      "next_prayer": {
+        "name": "Nächstes Gebet",
+        "state": {
+          "fajr": "Fadschr",
+          "shuruk": "Schuruk",
+          "dhuhr": "Dhuhr",
+          "asr": "Asr",
+          "maghrib": "Maghrib",
+          "ishaa": "Ischa",
+          "jumuah": "Dschumu'a"
+        }
+      }
+    },
+    "binary_sensor": {
+      "prohibited_prayer_time": { "name": "Unerwünschte Gebetszeit (Karahah)" },
+      "fasting_active": { "name": "Fasten aktiv" },
+      "ramadan_active": { "name": "Ramadan aktiv" },
+      "congregation_window": { "name": "Gemeinde-Zeitfenster" },
+      "combine_ishaa": { "name": "Maghrib & Ischa zusammenlegen empfohlen" },
+      "urgent_announcement": { "name": "Dringende Moschee-Mitteilung" }
+    },
+    "calendar": {
+      "prayer_calendar": { "name": "Gebetskalender" }
+    },
+    "image": {
+      "mosque_logo": { "name": "Moschee-Logo" }
+    },
+    "event": {
+      "prayer_event": {
+        "name": "Gebetsereignis",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "pre_adhan": "Vor-Adhan-Erinnerung",
+              "adhan": "Adhan",
+              "pre_iqamah": "Vor-Iqamah-Erinnerung",
+              "pre_iqamah_countdown": "Vor-Iqamah-Countdown-Gong",
+              "iqamah": "Iqamah",
+              "imsak": "Imsak (Fastenbeginn)",
+              "suhur_warning": "Sahur-Erinnerung",
+              "iftar": "Iftar (Sonnenuntergang)",
+              "jumuah_khutbah": "Dschumu'a Chutba",
+              "jumuah_iqamah": "Dschumu'a Iqamah",
+              "third_night_start": "Letztes Nachtdrittel",
+              "taraweeh": "Tarawih-Beginn",
+              "qiyam": "Qiyam al-Layl-Beginn",
+              "eid_takbirat": "Eid Takbirat",
+              "eid_salah": "Eid-Gebet",
+              "mosque_announcement": "Moschee-Mitteilung"
+            }
+          }
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_subtype": {
+      "any": "Beliebiges Gebet",
+      "fajr": "Fadschr",
+      "dhuhr": "Dhuhr",
+      "asr": "Asr",
+      "maghrib": "Maghrib",
+      "ishaa": "Ischa",
+      "jumuah": "Dschumu'a",
+      "taraweeh": "Tarawih",
+      "qiyam": "Qiyam al-Layl",
+      "eid": "Eid",
+      "announcement": "Moschee-Mitteilung"
+    },
+    "trigger_type": {
+      "pre_adhan": "Vor-Adhan-Erinnerung ({subtype})",
+      "adhan": "Adhan ({subtype})",
+      "pre_iqamah": "Vor-Iqamah-Erinnerung ({subtype})",
+      "pre_iqamah_countdown": "Vor-Iqamah-Countdown-Gong ({subtype})",
+      "iqamah": "Iqamah ({subtype})",
+      "imsak": "Imsak-Fastenbeginn ({subtype})",
+      "suhur_warning": "Sahur-End-Warnung ({subtype})",
+      "iftar": "Iftar / Sonnenuntergang ({subtype})",
+      "jumuah_khutbah": "Dschumu'a Chutba ({subtype})",
+      "jumuah_iqamah": "Dschumu'a Iqamah ({subtype})",
+      "third_night_start": "Letztes Nachtdrittel ({subtype})",
+      "taraweeh": "Tarawih-Beginn ({subtype})",
+      "qiyam": "Qiyam al-Layl-Beginn ({subtype})",
+      "eid_takbirat": "Eid Takbirat ({subtype})",
+      "eid_salah": "Eid-Gebet ({subtype})",
+      "mosque_announcement": "Neue Moschee-Mitteilung ({subtype})"
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "Der Waqti-Eintrag '{entry_id}' ist nicht geladen oder existiert nicht."
+    },
+    "no_loaded_entries": {
+      "message": "Keine geladenen Waqti-Gebetszeiten-Einträge gefunden."
+    },
+    "refresh_cooldown": {
+      "message": "Bitte warte {seconds}s vor der nächsten manuellen Aktualisierung."
+    },
+    "refresh_failed": {
+      "message": "Aktualisierung des Gebetsplans für '{title}' fehlgeschlagen."
+    },
+    "mosque_not_found": {
+      "message": "Die synchronisierte Waqti-Moschee '{mosque}' wurde nicht gefunden oder ist nicht mehr veröffentlicht."
+    }
+  },
+  "issues": {
+    "mosque_not_found": {
+      "title": "Synchronisierte Moschee nicht gefunden: {title}",
+      "description": "Die synchronisierte Waqti-Moschee '{mosque}' lieferte HTTP 404 auf mosques.waqti.app (entfernt oder privat). Öffne Einstellungen -> Geräte & Dienste -> Waqti -> Neu konfigurieren, um eine aktive Moschee auszuwählen."
+    },
+    "polar_invalid_times": {
+      "title": "Warnung zur Breitengrad-Berechnung: {title}",
+      "description": "Mindestens eine Gebetszeit für '{title}' hat aufgrund extremer Breitengrade ohne Fallback den Status 'Invalid'. Konfiguriere unter Optionen -> Berechnungsmethode & Overrides ein Fallback-Verfahren."
+    }
+  },
+  "services": {
+    "refresh_schedule": {
+      "name": "Gebetsplan aktualisieren",
+      "description": "Synchronisiert Moscheeprofil, Iqamah-Regeln, Mitteilungen und Monatspläne sofort neu (mit 30s-Abklingzeit).",
+      "fields": {
+        "entry_id": {
+          "name": "Waqti-Konfigurationseintrag",
+          "description": "Optionaler spezifischer Waqti-Eintrag; aktualisiert alle geladenen Einträge, falls leer."
+        }
+      }
+    }
+  }
+}
