@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import calendar
 from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
 
+import custom_components
+
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations: Any) -> None:
     """Enable loading custom_components/waqti during Home Assistant tests."""
-    return
+    # Strip editable finder hooks so Home Assistant's loader only scans real directories.
+    custom_components.__path__ = [p for p in custom_components.__path__ if Path(p).is_dir()]
 
 
 def _zoned_event(

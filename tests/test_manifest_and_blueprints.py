@@ -82,6 +82,8 @@ def test_manifest_keys_and_order() -> None:
     pyproject_raw = (ROOT_DIR / "pyproject.toml").read_text(encoding="utf-8")
     pyproject = tomllib.loads(pyproject_raw)
     assert manifest["version"] == INTEGRATION_VERSION == pyproject["project"]["version"]
+    assert pyproject["tool"]["setuptools"]["packages"] == []
+    assert "." in pyproject["tool"]["pytest"]["ini_options"]["pythonpath"]
     assert (ROOT_DIR / "LICENSE").exists()
     assert (ROOT_DIR / "NOTICE").exists()
     assert (INTEGRATION_DIR / "py.typed").exists()
